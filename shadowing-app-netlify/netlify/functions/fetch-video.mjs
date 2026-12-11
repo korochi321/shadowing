@@ -1,7 +1,12 @@
 /**
  * Netlify Function: /api/fetch-video
  * Lay thong tin video + phu de tieng Anh (khong tai video) bang Node.js thuan.
- * Ho tro json3 (co moc tung tu) va xml srv3/timedtext du phong.
+ *
+ * Che do lay phu de:
+ * 1. Neu co bien moi truong SUPADATA_API_KEY tren Netlify -> goi API chinh thuc Supadata
+ *    (khong bi YouTube chan IP dam may AWS/Netlify, goi mien phi 100 luot/thang).
+ * 2. Neu chua cau hinh SUPADATA_API_KEY -> thu lay truc tiep tu YouTube (hoat dong tot o local;
+ *    tren cloud neu YouTube chan IP se bao ro de nguoi dung dan transcript hoac them SUPADATA_API_KEY).
  */
 
 const ABBREVIATIONS = new Set([
@@ -209,6 +214,21 @@ function mergeCuesIntoSentences(cues) {
   return merged;
 }
 
+export function parseSupadataContent(content) {
+  if (!Array.isArray(content)) return [];
+  const rawCues = [];
+  for (const item of content) {
+    const text = cleanCaptionText(item?.text || "");
+    if (!text) continue;
+    const startMs = Number(item.offset ?? 0);
+    const durMs = Number(item.duration ?? 2000);
+    const startS = startMs / 1000;
+    const endS = Math.max((startMs + durMs) / 1000, startS + 0.4);
+    rawCues.push(...splitCueIntoSentences(text, startS, endS));
+  }
+  return mergeCuesIntoSentences(rawCues);
+}
+
 function parseJson3Auto(events) {
   const words = [];
   for (const ev of events) {
@@ -312,7 +332,6 @@ function parseJson3Manual(events) {
 
 function parseXmlCaptions(xmlText) {
   const rawCues = [];
-  // Format srv3: <p t="13240" d="2560">...</p>
   const pRe = /<p\b[^>]*t="(\d+)"[^>]*d="(\d+)"[^>]*>([\s\S]*?)<\/p>/g;
   let m;
   while ((m = pRe.exec(xmlText)) !== null) {
@@ -324,7 +343,6 @@ function parseXmlCaptions(xmlText) {
   }
   if (rawCues.length) return mergeCuesIntoSentences(rawCues);
 
-  // Classic timedtext: <text start="13.24" dur="2.56">...</text>
   const tRe = /<text\b[^>]*start="([\d.]+)"(?:[^>]*dur="([\d.]+)")?[^>]*>([\s\S]*?)<\/text>/g;
   while ((m = tRe.exec(xmlText)) !== null) {
     const startS = Number(m[1]);
@@ -364,15 +382,111 @@ async function checkOembedEmbeddable(videoId) {
       `https://www.youtube.com/watch?v=${videoId}`
     )}&format=json`;
     const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
-    if (res.status === 401 || res.status === 403) return { embeddable: false, meta: null };
-    if (res.ok) return { embeddable: true, meta: await res.json() };
-    return { embeddable: true, meta: null };
+    if (res.status === 401 || res.status === 403) return { embeddable: false, meta: null, notFound: false };
+    if (res.status === 404 || res.status === 400) return { embeddable: true, meta: null, notFound: true };
+    if (res.ok) return { embeddable: true, meta: await res.json(), notFound: false };
+    return { embeddable: true, meta: null, notFound: false };
   } catch {
-    return { embeddable: true, meta: null };
+    return { embeddable: true, meta: null, notFound: false };
   }
 }
 
-async function fetchPlayerData(videoId) {
+async function fetchViaSupadata(videoId, apiKey, oembedMeta) {
+  const cleanUrl = `https://www.youtube.com/watch?v=${videoId}`;
+  const apiUrl = `https://api.supadata.ai/v1/transcript?url=${encodeURIComponent(cleanUrl)}&lang=en&text=false`;
+
+  const res = await fetch(apiUrl, {
+    method: "GET",
+    headers: {
+      "x-api-key": apiKey,
+      Accept: "application/json",
+    },
+  });
+
+  if (res.status === 401 || res.status === 403) {
+    return {
+      status: 500,
+      payload: {
+        code: "SUPADATA_AUTH_ERROR",
+        error: "SUPADATA_API_KEY trên Netlify không hợp lệ hoặc đã hết hạn. Hãy kiểm tra lại trong Environment variables.",
+      },
+    };
+  }
+
+  if (res.status === 429) {
+    return {
+      status: 429,
+      payload: {
+        code: "SUPADATA_QUOTA",
+        error: "SUPADATA_API_KEY đã hết lượt miễn phí trong tháng. Bạn vẫn có thể bấm '📄 Nhập phụ đề' để dán bản chép lời YouTube miễn phí không giới hạn!",
+      },
+    };
+  }
+
+  if (res.status === 404 || res.status === 206) {
+    return {
+      status: 422,
+      payload: {
+        code: "NO_ENGLISH_SUBS",
+        error: "Video này không có phụ đề tiếng Anh (hoặc video riêng tư). Hãy chọn video tiếng Anh có bật CC.",
+      },
+    };
+  }
+
+  if (!res.ok) {
+    const txt = (await res.text()).slice(0, 180);
+    return {
+      status: 502,
+      payload: {
+        code: "SUPADATA_ERROR",
+        error: `Không lấy được phụ đề qua Supadata (HTTP ${res.status}): ${txt}`,
+      },
+    };
+  }
+
+  const data = await res.json();
+  const lang = String(data.lang || "");
+  if (lang && !/^en($|[-_])/i.test(lang)) {
+    return {
+      status: 422,
+      payload: {
+        code: "NO_ENGLISH_SUBS",
+        error: `Video này chỉ có phụ đề ngôn ngữ "${lang}", không có phụ đề tiếng Anh. Hãy chọn video tiếng Anh có bật CC.`,
+      },
+    };
+  }
+
+  const sentences = parseSupadataContent(data.content);
+  if (!sentences.length) {
+    return {
+      status: 422,
+      payload: {
+        code: "EMPTY_SUBS",
+        error: "Phụ đề tiếng Anh của video này bị trống (chỉ có nhạc hoặc không có lời thoại).",
+      },
+    };
+  }
+
+  return {
+    status: 200,
+    payload: {
+      video: {
+        videoId,
+        url: cleanUrl,
+        title: oembedMeta?.title || `YouTube Video (${videoId})`,
+        channel: oembedMeta?.author_name || "",
+        duration: 0,
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        subtitleLang: lang || "en",
+        subtitleType: "manual",
+        addedAt: Math.floor(Date.now() / 1000),
+        sentences,
+      },
+    },
+  };
+}
+
+async function fetchPlayerDataDirect(videoId) {
   const watchRes = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=en`, {
     headers: {
       "User-Agent":
@@ -418,47 +532,14 @@ async function fetchPlayerData(videoId) {
         if (data?.playabilityStatus?.status === "UNPLAYABLE" || data?.playabilityStatus?.status === "ERROR") {
           return data;
         }
-      } catch {
-        // thu client tiep theo
-      }
-    }
-  }
-
-  // Fallback: doc ytInitialPlayerResponse truc tiep tu trang watch
-  const marker = "var ytInitialPlayerResponse = ";
-  const startIdx = htmlText.indexOf(marker);
-  if (startIdx !== -1) {
-    const slice = htmlText.slice(startIdx + marker.length);
-    let depth = 0;
-    let inStr = false;
-    let esc = false;
-    for (let i = 0; i < slice.length; i++) {
-      const ch = slice[i];
-      if (inStr) {
-        if (esc) esc = false;
-        else if (ch === "\\") esc = true;
-        else if (ch === '"') inStr = false;
-      } else {
-        if (ch === '"') inStr = true;
-        else if (ch === "{") depth++;
-        else if (ch === "}") {
-          depth--;
-          if (depth === 0) {
-            try {
-              return JSON.parse(slice.slice(0, i + 1));
-            } catch {
-              break;
-            }
-          }
-        }
-      }
+      } catch {}
     }
   }
 
   return null;
 }
 
-export async function fetchVideoSubtitles(rawUrl) {
+export async function fetchVideoSubtitles(rawUrl, options = {}) {
   const videoId = extractYouTubeId(rawUrl);
   if (!videoId) {
     return {
@@ -470,12 +551,35 @@ export async function fetchVideoSubtitles(rawUrl) {
     };
   }
 
-  const [oembed, playerData] = await Promise.all([
-    checkOembedEmbeddable(videoId),
-    fetchPlayerData(videoId),
-  ]);
+  const oembed = await checkOembedEmbeddable(videoId);
+  if (!oembed.embeddable) {
+    return {
+      status: 422,
+      payload: {
+        code: "EMBED_DISABLED",
+        error: "Video này không cho phép nhúng ngoài YouTube (chủ kênh đã tắt tính năng nhúng). Hãy chọn video khác.",
+      },
+    };
+  }
+  if (oembed.notFound) {
+    return {
+      status: 404,
+      payload: {
+        code: "UNAVAILABLE",
+        error: "Video không tồn tại, đã bị xóa hoặc đang ở chế độ riêng tư.",
+      },
+    };
+  }
 
-  if (!oembed.embeddable || playerData?.playabilityStatus?.playableInEmbed === false) {
+  // Uu tien Supadata API neu da cau hinh bien moi truong SUPADATA_API_KEY tren Netlify
+  const supadataKey = (options.supadataApiKey ?? process.env.SUPADATA_API_KEY ?? "").trim();
+  if (supadataKey) {
+    return fetchViaSupadata(videoId, supadataKey, oembed.meta);
+  }
+
+  // Fallback lay truc tiep tu YouTube (chay tot o may ca nhan, co the bi chan IP tren cloud)
+  const playerData = await fetchPlayerDataDirect(videoId);
+  if (playerData?.playabilityStatus?.playableInEmbed === false) {
     return {
       status: 422,
       payload: {
@@ -492,7 +596,7 @@ export async function fetchVideoSubtitles(rawUrl) {
       payload: {
         code: "YOUTUBE_BLOCKED_CLOUD",
         error:
-          "YouTube đang tạm chặn lấy phụ đề tự động từ máy chủ đám mây (Netlify) với video này. Bạn có thể bấm nút '📄 Nhập phụ đề / Đồng bộ từ máy' ngay bên cạnh để thêm bài không bị chặn!",
+          "YouTube chặn IP máy chủ đám mây (Netlify) lấy phụ đề trực tiếp. Để tự động lấy phụ đề trên Netlify, hãy thêm biến môi trường SUPADATA_API_KEY (miễn phí tại supadata.ai) — hoặc bấm nút '📄 Dán bản chép lời YouTube' ngay bên dưới!",
       },
     };
   }
@@ -519,17 +623,13 @@ export async function fetchVideoSubtitles(rawUrl) {
     };
   }
 
-  // Tai file phu de json3 (uu tien) hoac xml du phong
   const subUrl = new URL(chosen.track.baseUrl);
   subUrl.searchParams.set("fmt", "json3");
 
   let sentences = [];
   try {
-    const subRes = await fetch(subUrl.toString(), {
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
+    const subRes = await fetch(subUrl.toString(), { headers: { "User-Agent": "Mozilla/5.0" } });
     const rawSub = await subRes.text();
-
     if (rawSub.trim().startsWith("{")) {
       const parsed = JSON.parse(rawSub);
       const events = parsed.events || [];
@@ -540,12 +640,12 @@ export async function fetchVideoSubtitles(rawUrl) {
     } else if (rawSub.trim().startsWith("<")) {
       sentences = parseXmlCaptions(rawSub);
     }
-  } catch (err) {
+  } catch {
     return {
       status: 502,
       payload: {
         code: "SUB_FETCH_ERROR",
-        error: "Không tải được nội dung phụ đề từ YouTube. Hãy thử lại hoặc dùng nút nhập phụ đề thủ công.",
+        error: "Không tải được nội dung phụ đề từ YouTube. Hãy thử lại hoặc dùng nút '📄 Nhập phụ đề'.",
       },
     };
   }

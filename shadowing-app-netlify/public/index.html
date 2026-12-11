@@ -2329,7 +2329,22 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
 
         const data = await resp.json();
         if (!resp.ok) {
-          showBanner("error", `⚠️ ${data.error || "Không lấy được phụ đề cho video này."}`);
+          if (data.code === "YOUTUBE_BLOCKED_CLOUD") {
+            showBanner(
+              "warn",
+              `<div>⚠️ <strong>${data.error}</strong></div>
+               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+                 <button type="button" class="btn btn-primary btn-xs" id="banner-open-manual">📄 Dán bản chép lời YouTube (5 giây)</button>
+                 <button type="button" class="btn btn-secondary btn-xs" id="banner-open-import">📥 Nhập library.json từ máy tính</button>
+               </div>`
+            );
+            const bm = document.getElementById("banner-open-manual");
+            const bi = document.getElementById("banner-open-import");
+            if (bm) bm.addEventListener("click", openManualModal);
+            if (bi) bi.addEventListener("click", () => el.importJsonFile.click());
+          } else {
+            showBanner("error", `⚠️ ${data.error || "Không lấy được phụ đề cho video này."}`);
+          }
           return;
         }
 
