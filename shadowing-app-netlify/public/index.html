@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Shadowing Studio — Luyện nói tiếng Anh giao tiếp với YouTube</title>
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --card: #ffffff;
+      --text: #161e2e;
+      --muted: #5c6a82;
+      --border: #e2e8f0;
+      --primary: #3b5bdb;
+      --primary-hover: #2f49c0;
+      --primary-soft: #eef2ff;
+      --danger: #e03131;
+      --danger-soft: #fff5f5;
+      --success: #0ca678;
+      --success-soft: #e6fcf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #f59e0b;
+      --word-hl: #fde047;
+      --word-hl-text: #111827;
+      --radius: 14px;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 17px;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e6fcf5;
+      color: #087f5b;
+    }
+
+    .url-form {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .url-input {
+      flex: 1;
+      padding: 9px 13px;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .url-input:focus { border-color: var(--primary); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.14s;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: #f1f5f9; color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #c92a2a; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #099268; }
+    .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: #f8fafc; color: var(--text); }
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn-xs { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+    .btn-active-blue { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-active-green { background: var(--success-soft); color: #087f5b; border-color: #63e6be; }
+    .btn-active-amber { background: var(--warn-soft); color: #b45309; border-color: #fcd34d; }
+
+    .container {
+      max-width: 1380px;
+      margin: 16px auto 36px;
+      padding: 0 20px;
+    }
+
+    .alert {
+      padding: 11px 15px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .alert.show { display: flex; }
+    .alert-error { background: var(--danger-soft); border: 1px solid #ffc9c9; color: #b91c1c; }
+    .alert-info { background: var(--primary-soft); border: 1px solid #c5d1ff; color: #2b45a8; }
+    .alert-success { background: var(--success-soft); border: 1px solid #96f2d7; color: #087f5b; }
+    .alert-warn { background: var(--warn-soft); border: 1px solid var(--warn-border); color: #92400e; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card + .card { margin-top: 16px; }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title { font-size: 14.5px; font-weight: 700; margin: 0; }
+    .card-body { padding: 14px 16px; }
+
+    .video-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0f172a;
+      overflow: hidden;
+    }
+
+    #yt-player-wrap,
+    #yt-player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    .video-placeholder,
+    .video-error-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(135deg, #111827, #1e293b);
+      color: #e2e8f0;
+    }
+
+    .video-error-overlay {
+      display: none;
+      background: rgba(127, 29, 29, 0.94);
+      color: #fff;
+    }
+    .video-error-overlay.show { display: flex; }
+
+    .video-meta-bar {
+      padding: 10px 16px;
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .video-meta-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .video-title-text { font-weight: 700; font-size: 14px; flex: 1; min-width: 180px; }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b5bdb, #0ca678);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .pill-blue { background: var(--primary-soft); color: var(--primary); }
+    .pill-green { background: var(--success-soft); color: #087f5b; }
+    .pill-amber { background: var(--warn-soft); color: #b45309; }
+
+    .sentence-focus {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+
+    .sentence-focus-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .sentence-focus-text {
+      font-size: 22px;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.65;
+      min-height: 36px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      align-items: baseline;
+    }
+
+    .w-token {
+      display: inline-block;
+      padding: 1px 4px;
+      border-radius: 6px;
+      transition: background-color 0.08s, color 0.08s, transform 0.08s;
+      cursor: pointer;
+    }
+
+    .w-token:hover { background: #e2e8f0; }
+    .w-token.w-spoken { color: #3b5bdb; }
+
+    .w-token.w-active {
+      background: var(--word-hl) !important;
+      color: var(--word-hl-text) !important;
+      transform: scale(1.05);
+      box-shadow: 0 2px 8px rgba(234, 179, 8, 0.35);
+    }
+
+    .w-token.w-hidden {
+      background: #e2e8f0;
+      color: transparent;
+      border-bottom: 2px solid #94a3b8;
+      user-select: none;
+    }
+
+    .w-token.w-hidden.w-active {
+      background: #fef08a !important;
+      border-bottom-color: #ca8a04;
+      color: transparent !important;
+    }
+
+    .w-token.w-hidden:hover,
+    .w-token.w-hidden.w-peeking,
+    .peeking-all .w-token.w-hidden {
+      color: #0f172a !important;
+      background: #eef2ff;
+      border-bottom-color: var(--primary);
+    }
+
+    .settings-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .setting-label { font-weight: 700; color: var(--muted); min-width: 96px; }
+
+    .seg-group {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 2px;
+      border-radius: 9px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .seg-btn:hover { color: #0f172a; }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .select-mini {
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+
+    .checkbox-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .controls-row + .controls-row {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .mic-meter-wrap {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid #ffc9c9;
+      font-size: 12.5px;
+      color: #b91c1c;
+    }
+    .mic-meter-wrap.show { display: flex; }
+
+    .mic-meter-track {
+      flex: 1;
+      height: 8px;
+      background: #fecaca;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mic-meter-bar {
+      height: 100%;
+      width: 4%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    .status-line {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 22px;
+    }
+
+    .note-box { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+
+    .note-input {
+      flex: 1;
+      padding: 7px 11px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      outline: none;
+    }
+    .note-input:focus { border-color: var(--primary); }
+
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      display: inline-block;
+      animation: pulse 1s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .library-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .lib-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.14s;
+      background: #fff;
+    }
+
+    .lib-item:hover { border-color: #b4c2ff; background: #fafbff; }
+    .lib-item.active { border-color: var(--primary); background: var(--primary-soft); }
+
+    .lib-thumb {
+      width: 78px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+
+    .lib-info { flex: 1; min-width: 0; }
+    .lib-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lib-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .lib-prog-mini { height: 4px; border-radius: 999px; background: #e2e8f0; margin-top: 5px; overflow: hidden; }
+    .lib-prog-mini > div { height: 100%; background: var(--success); border-radius: 999px; }
+
+    .lib-del {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 15px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .lib-del:hover { background: var(--danger-soft); color: var(--danger); }
+
+    .list-tools {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fafbfe;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 7px 11px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .sentence-list {
+      max-height: 820px;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sentence-item {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.12s;
+      background: #fff;
+    }
+
+    .sentence-item:hover { background: #f8fafc; border-color: var(--border); }
+    .sentence-item.active { background: var(--primary-soft); border-color: var(--primary); }
+    .sentence-item.mastered { background: #f7fdfb; }
+    .sentence-item.active.mastered { background: var(--primary-soft); }
+
+    .sentence-num { font-size: 11.5px; font-weight: 700; color: var(--muted); min-width: 28px; padding-top: 2px; }
+    .sentence-item.active .sentence-num { color: var(--primary); }
+    .sentence-content { flex: 1; min-width: 0; }
+    .sentence-text { font-size: 14.5px; color: var(--text); line-height: 1.45; }
+    .sentence-text.list-masked { filter: blur(4px); transition: filter 0.15s; user-select: none; }
+    .sentence-item:hover .sentence-text.list-masked { filter: none; }
+
+    .sentence-note-preview {
+      font-size: 12px;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-top: 4px;
+      display: inline-block;
+    }
+
+    .sentence-time {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .row-actions { display: flex; flex-direction: column; gap: 3px; }
+    .icon-btn {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 2px 5px;
+      border-radius: 6px;
+      opacity: 0.45;
+      transition: all 0.12s;
+    }
+    .icon-btn:hover { opacity: 1; background: #e2e8f0; }
+    .icon-btn.on { opacity: 1; }
+
+    .empty-state { text-align: center; padding: 32px 18px; color: var(--muted); font-size: 13.5px; }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2.5px solid rgba(59, 91, 219, 0.25);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .field-group { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 13px; font-weight: 700; color: var(--text); }
+    .field-textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-family: ui-monospace, Consolas, monospace;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      resize: vertical;
+      outline: none;
+    }
+    .field-textarea:focus { border-color: var(--primary); }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px 14px;
+      margin: 12px 0 18px;
+      font-size: 13px;
+    }
+
+    .guide-list { padding-left: 18px; margin: 8px 0 0; font-size: 13.5px; color: #334155; }
+    .guide-list li + li { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🎧 Shadowing Studio</span>
+        <span class="brand-badge">Netlify</span>
+      </div>
+      <form class="url-form" id="add-form">
+        <input
+          type="text"
+          id="youtube-url"
+          class="url-input"
+          placeholder="Dán link YouTube tiếng Anh vào đây..."
+          autocomplete="off"
+        />
+        <button type="submit" id="add-btn" class="btn btn-primary">+ Thêm video</button>
+      </form>
+      <div class="topbar-right">
+        <button id="open-manual-btn" class="btn btn-secondary btn-sm" type="button" title="Dùng khi YouTube chặn máy chủ đám mây hoặc bạn muốn dán transcript / tải file .srt .vtt">
+          📄 Nhập phụ đề
+        </button>
+        <span id="daily-stat-pill" class="pill pill-amber">🔥 Hôm nay: 0 lượt</span>
+        <button id="help-btn" class="btn btn-ghost btn-sm" type="button">⌨️ Phím tắt</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="file-protocol-warn" class="alert alert-warn">
+      ⚠️ <strong>Bạn đang mở trực tiếp file HTML (file://)!</strong> YouTube sẽ báo lỗi 153. Hãy mở qua link Netlify (<code>https://...netlify.app</code>) hoặc chạy local server.
+    </div>
+
+    <div id="status-banner" class="alert"></div>
+
+    <div class="workspace">
+      <div>
+        <section class="card">
+          <div class="video-stage">
+            <div id="yt-player-wrap"><div id="yt-player"></div></div>
+            <div id="video-shield" class="video-shield" title="Bấm để phát hoặc dừng"></div>
+
+            <div id="video-placeholder" class="video-placeholder">
+              <div style="font-size: 38px; margin-bottom: 10px;">🎬</div>
+              <div style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Chưa có video nào được chọn</div>
+              <div style="font-size: 13px; color: #94a3b8; max-width: 400px;">
+                Dán link YouTube tiếng Anh rồi bấm <strong>+ Thêm video</strong>, hoặc bấm <strong>📄 Nhập phụ đề</strong> / <strong>📥 Nhập (.json)</strong> từ bản máy tính.
+              </div>
+            </div>
+
+            <div id="video-error-overlay" class="video-error-overlay">
+              <div style="font-size: 34px; margin-bottom: 8px;">🚫</div>
+              <div id="video-error-text" style="font-size: 15px; font-weight: 600; max-width: 440px;"></div>
+            </div>
+          </div>
+
+          <div class="video-meta-bar">
+            <div class="video-meta-top">
+              <div id="active-video-title" class="video-title-text">Chưa chọn video</div>
+              <span id="active-sub-badge" class="pill" style="display: none;"></span>
+              <button id="continuous-btn" class="btn btn-secondary btn-xs" disabled>▶ Nghe liên tục</button>
+            </div>
+            <div id="video-progress-wrap" class="progress-wrap" style="display: none;">
+              <span id="video-progress-label">Tiến độ: 0/0 câu (0%)</span>
+              <div class="progress-track"><div id="video-progress-fill" class="progress-fill"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Phòng luyện Shadowing</h2>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button id="star-btn" class="btn btn-ghost btn-xs" disabled title="Câu khó (S)">⭐ Câu khó</button>
+              <button id="master-btn" class="btn btn-ghost btn-xs" disabled title="Đã thuộc (M)">✅ Đã thuộc</button>
+              <button id="prev-btn" class="btn btn-secondary btn-xs" disabled title="Câu trước (←)">← Trước</button>
+              <button id="next-btn" class="btn btn-secondary btn-xs" disabled title="Câu sau (→)">Sau →</button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="sentence-focus" id="sentence-focus-box">
+              <div class="sentence-focus-meta">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                  <strong id="focus-index">Chưa chọn câu</strong>
+                  <span id="focus-time">--:--</span>
+                  <span id="focus-count-pill" class="pill pill-blue" style="display: none;">Đã luyện 0 lần</span>
+                </div>
+                <div>
+                  <button id="peek-btn" class="btn btn-ghost btn-xs" style="display: none;" title="Giữ chuột hoặc giữ phím P">👁️ Giữ để hé xem</button>
+                </div>
+              </div>
+              <div id="focus-text" class="sentence-focus-text" style="color: var(--muted); font-weight: 400; font-size: 15px;">
+                Chọn một câu ở danh sách bên phải để bắt đầu luyện Shadowing.
+              </div>
+            </div>
+
+            <div class="settings-grid">
+              <div class="setting-row">
+                <span class="setting-label">⚡ Tốc độ:</span>
+                <div class="seg-group" id="speed-group">
+                  <button type="button" class="seg-btn" data-speed="0.5">0.5x</button>
+                  <button type="button" class="seg-btn" data-speed="0.75">0.75x</button>
+                  <button type="button" class="seg-btn" data-speed="0.9">0.9x</button>
+                  <button type="button" class="seg-btn active" data-speed="1">1x</button>
+                  <button type="button" class="seg-btn" data-speed="1.15">1.15x</button>
+                  <button type="button" class="seg-btn" data-speed="1.25">1.25x</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <span class="setting-label">🔁 Lặp câu:</span>
+                <div class="seg-group" id="loop-group">
+                  <button type="button" class="seg-btn active" data-loop="off">Tắt</button>
+                  <button type="button" class="seg-btn" data-loop="3">3 lần</button>
+                  <button type="button" class="seg-btn" data-loop="5">5 lần</button>
+                  <button type="button" class="seg-btn" data-loop="infinite">Vô hạn ∞</button>
+                </div>
+                <span style="color: var(--muted); margin-left: 4px;">Nghỉ nhại lại:</span>
+                <select id="loop-pause-select" class="select-mini">
+                  <option value="0">0 giây</option>
+                  <option value="1">1 giây</option>
+                  <option value="1.5" selected>1.5 giây</option>
+                  <option value="2.5">2.5 giây</option>
+                  <option value="4">4 giây</option>
+                </select>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="auto-next-cb" />
+                  Tự sang câu sau
+                </label>
+              </div>
+
+              <div class="setting-row">
+                <span class="setting-label">🙈 Ẩn phụ đề:</span>
+                <div class="seg-group" id="hide-group">
+                  <button type="button" class="seg-btn active" data-hide="0">Hiện 100%</button>
+                  <button type="button" class="seg-btn" data-hide="30">Ẩn 30%</button>
+                  <button type="button" class="seg-btn" data-hide="60">Ẩn 60%</button>
+                  <button type="button" class="seg-btn" data-hide="100">Ẩn 100%</button>
+                </div>
+                <label class="checkbox-inline" style="margin-left: 6px;">
+                  <input type="checkbox" id="highlight-cb" checked />
+                  ✨ Tô sáng từ đang nói
+                </label>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <button id="play-orig-btn" class="btn btn-primary" disabled title="Phím Space">▶ Nghe câu gốc</button>
+              <button id="stop-all-btn" class="btn btn-secondary" disabled>⏹ Dừng</button>
+              <span style="flex: 1;"></span>
+              <span style="font-size: 12px; color: var(--muted);">💡 Bấm vào từ bất kỳ để tra từ điển Cambridge</span>
+            </div>
+
+            <div class="controls-row">
+              <button id="record-btn" class="btn btn-danger" disabled title="Phím R">🎙️ Ghi âm giọng tôi</button>
+              <button id="play-user-btn" class="btn btn-secondary" disabled title="Phím V">🔊 Nghe giọng tôi</button>
+              <button id="compare-btn" class="btn btn-success" disabled title="Phím C">⚖️ So sánh (Gốc → Tôi)</button>
+            </div>
+
+            <div id="mic-meter-wrap" class="mic-meter-wrap">
+              <span class="rec-dot"></span>
+              <span id="mic-timer" style="font-weight: 700; min-width: 44px;">00:00</span>
+              <div class="mic-meter-track"><div id="mic-meter-bar" class="mic-meter-bar"></div></div>
+              <span style="font-size: 11.5px;">Âm lượng micro</span>
+            </div>
+
+            <div id="practice-status" class="status-line">Sẵn sàng.</div>
+
+            <div class="note-box">
+              <input
+                type="text"
+                id="sentence-note-input"
+                class="note-input"
+                placeholder="📝 Ghi chú riêng cho câu này (nối âm, từ mới...) — tự động lưu trên trình duyệt"
+                disabled
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Thư viện video (<span id="lib-count">0</span>)</h2>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button id="export-json-btn" class="btn btn-ghost btn-xs" type="button" title="Tải file sao lưu thư viện & tiến độ để chuyển sang thiết bị khác">📤 Sao lưu (.json)</button>
+              <button id="import-json-btn" class="btn btn-ghost btn-xs" type="button" title="Nhập file backup hoặc file data/library.json từ bản máy tính">📥 Nhập (.json)</button>
+              <input type="file" id="import-json-file" accept=".json,application/json" style="display: none;" />
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="library-list" class="library-list">
+              <div class="empty-state" style="padding: 16px;">
+                Thư viện đang trống. Dán link YouTube phía trên để thêm video đầu tiên!
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Danh sách câu (<span id="sentence-count">0</span>)</h2>
+          <span class="pill pill-blue">Bấm câu nào phát câu đó</span>
+        </div>
+
+        <div class="list-tools">
+          <input type="text" id="sentence-search" class="search-input" placeholder="🔍 Tìm từ hoặc cụm từ trong bài..." />
+          <div class="filter-tabs" id="filter-tabs">
+            <button type="button" class="btn btn-xs btn-active-blue" data-filter="all">Tất cả</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-filter="unmastered">Chưa thuộc</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-filter="starred">⭐ Câu khó</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-filter="mastered">✅ Đã thuộc</button>
+          </div>
+        </div>
+
+        <div id="sentence-list" class="sentence-list">
+          <div class="empty-state">
+            Phụ đề tiếng Anh đã tách thành từng câu sẽ hiện ở đây.<br />
+            Bấm vào câu nào, trình phát sẽ nhảy đúng đến câu đó.
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal nhap phu de thu cong / YouTube Transcript / file .srt .vtt .json3 -->
+  <div id="manual-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+        <h3 style="margin: 0; font-size: 16.5px;">📄 Thêm video kèm phụ đề (dự phòng không cần server)</h3>
+        <button id="close-manual-btn" class="btn btn-ghost btn-xs" type="button">✕ Đóng</button>
+      </div>
+      <div style="font-size: 13px; color: var(--muted);">
+        Dùng khi YouTube chặn máy chủ đám mây hoặc bạn đã có file phụ đề. Hỗ trợ:
+        <strong>copy trực tiếp phần "Hiện bản chép lời (Show transcript)" trên YouTube</strong>, hoặc file <code>.srt</code> / <code>.vtt</code> / <code>.json3</code>.
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="manual-url">1. Link video YouTube:</label>
+        <input id="manual-url" class="url-input" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="manual-title">2. Tên video (để trống sẽ tự lấy qua YouTube):</label>
+        <input id="manual-title" class="url-input" type="text" placeholder="Ví dụ: TED Talk - How to stay calm..." />
+      </div>
+
+      <div class="field-group">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <label class="field-label" for="manual-sub-text">3. Dán phụ đề / Transcript hoặc chọn file:</label>
+          <button id="manual-pick-file-btn" type="button" class="btn btn-secondary btn-xs">📁 Chọn file .srt / .vtt / .json3</button>
+          <input id="manual-sub-file" type="file" accept=".srt,.vtt,.json3,.txt" style="display: none;" />
+        </div>
+        <textarea
+          id="manual-sub-text"
+          class="field-textarea"
+          placeholder="Ví dụ copy từ YouTube Show Transcript:
+0:13
+A few years ago, I broke into my own house.
+0:16
+I had just driven home...
+
+Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
+        ></textarea>
+      </div>
+
+      <div id="manual-error" class="alert alert-error" style="margin-top: 10px; margin-bottom: 0;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px;">
+        <button id="manual-cancel-btn" type="button" class="btn btn-secondary btn-sm">Hủy</button>
+        <button id="manual-submit-btn" type="button" class="btn btn-primary btn-sm">+ Lưu vào thư viện</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal phim tat & huong dan shadowing -->
+  <div id="help-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+        <h3 style="margin: 0; font-size: 17px;">⌨️ Phím tắt &amp; Quy trình Shadowing hiệu quả</h3>
+        <button id="close-help-btn" class="btn btn-ghost btn-xs" type="button">✕ Đóng</button>
+      </div>
+
+      <div style="font-size: 13px; color: var(--muted);">Dùng phím tắt giúp bạn luyện liên tục không cần rời tay bấm chuột:</div>
+      <div class="shortcut-grid">
+        <div><span class="kbd">Space</span> Phát / Dừng câu hiện tại</div>
+        <div><span class="kbd">R</span> Bắt đầu / Dừng ghi âm</div>
+        <div><span class="kbd">C</span> So sánh (Câu gốc → Tôi)</div>
+        <div><span class="kbd">V</span> Nghe lại giọng của tôi</div>
+        <div><span class="kbd">←</span> / <span class="kbd">→</span> Câu trước / Câu sau</div>
+        <div><span class="kbd">L</span> Bật / đổi chế độ lặp câu</div>
+        <div><span class="kbd">H</span> Đổi mức ẩn phụ đề</div>
+        <div><span class="kbd">P</span> Giữ phím P để hé xem chữ ẩn</div>
+        <div><span class="kbd">M</span> Đánh dấu ✅ Đã thuộc</div>
+        <div><span class="kbd">S</span> Đánh dấu ⭐ Câu khó</div>
+      </div>
+
+      <hr style="border: none; border-top: 1px solid var(--border); margin: 14px 0;" />
+
+      <div style="font-weight: 700; font-size: 14px;">🎯 Mẹo luyện Shadowing 4 bước cho người mới:</div>
+      <ol class="guide-list">
+        <li><strong>Bước 1 — Nghe hiểu (Hiện 100%, 0.75x–0.9x):</strong> Bật <em>Tô sáng từ đang nói</em>, nghe câu gốc vài lần, chú ý chỗ nối âm (bấm từ lạ để tra Cambridge).</li>
+        <li><strong>Bước 2 — Nhại lại cùng nhịp (Lặp 3–5 lần + Nghỉ 1.5s):</strong> Đọc to theo trong khoảng nghỉ, rồi bấm <strong>Ghi âm</strong> và <strong>So sánh (Gốc → Tôi)</strong>.</li>
+        <li><strong>Bước 3 — Ẩn dần phụ đề (Ẩn 30% → 60% → 100%):</strong> Tăng dần mức ẩn để luyện phản xạ nghe-nói thật; quên chữ nào giữ phím <span class="kbd">P</span> để hé xem.</li>
+        <li><strong>Bước 4 — Chốt tiến độ &amp; Sao lưu:</strong> Đánh dấu ✅ Đã thuộc / ⭐ Câu khó. Thỉnh thoảng bấm <strong>📤 Sao lưu (.json)</strong> để lưu dự phòng hoặc đồng bộ sang điện thoại!</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const STORE_KEY = "shadowing_studio_netlify_v2_store";
+
+    const DEFAULT_SETTINGS = {
+      playbackRate: 1.0,
+      loopMode: "off",
+      loopPauseSec: 1.5,
+      autoNext: false,
+      hideLevel: 0,
+      highlightWords: true,
+    };
+
+    const state = {
+      library: [],
+      progressMap: {},
+      settings: { ...DEFAULT_SETTINGS },
+      stats: { totalPractices: 0, daily: {} },
+      activeVideoId: null,
+      activeSentenceIdx: -1,
+      filterMode: "all",
+      searchQuery: "",
+
+      ytReady: false,
+      player: null,
+      pendingLoadVideoId: null,
+
+      mode: "idle",
+      pollTimer: null,
+      pauseTimeout: null,
+      countdownTimer: null,
+      currentWordIdx: -1,
+      userAudioEl: null,
+
+      recordings: {},
+      mediaRecorder: null,
+      mediaStream: null,
+      recChunks: [],
+      recStartTime: 0,
+      recTimerInterval: null,
+      isRecording: false,
+      audioCtx: null,
+      meterRaf: null,
+      noteSaveTimer: null,
+    };
+
+    const el = {
+      fileWarn: document.getElementById("file-protocol-warn"),
+      banner: document.getElementById("status-banner"),
+      addForm: document.getElementById("add-form"),
+      urlInput: document.getElementById("youtube-url"),
+      addBtn: document.getElementById("add-btn"),
+      openManualBtn: document.getElementById("open-manual-btn"),
+      dailyStatPill: document.getElementById("daily-stat-pill"),
+      helpBtn: document.getElementById("help-btn"),
+      helpModal: document.getElementById("help-modal"),
+      closeHelpBtn: document.getElementById("close-help-btn"),
+
+      manualModal: document.getElementById("manual-modal"),
+      closeManualBtn: document.getElementById("close-manual-btn"),
+      manualCancelBtn: document.getElementById("manual-cancel-btn"),
+      manualSubmitBtn: document.getElementById("manual-submit-btn"),
+      manualUrl: document.getElementById("manual-url"),
+      manualTitle: document.getElementById("manual-title"),
+      manualPickFileBtn: document.getElementById("manual-pick-file-btn"),
+      manualSubFile: document.getElementById("manual-sub-file"),
+      manualSubText: document.getElementById("manual-sub-text"),
+      manualError: document.getElementById("manual-error"),
+
+      placeholder: document.getElementById("video-placeholder"),
+      videoError: document.getElementById("video-error-overlay"),
+      videoErrorText: document.getElementById("video-error-text"),
+      videoShield: document.getElementById("video-shield"),
+      videoTitle: document.getElementById("active-video-title"),
+      subBadge: document.getElementById("active-sub-badge"),
+      continuousBtn: document.getElementById("continuous-btn"),
+      videoProgressWrap: document.getElementById("video-progress-wrap"),
+      videoProgressLabel: document.getElementById("video-progress-label"),
+      videoProgressFill: document.getElementById("video-progress-fill"),
+
+      focusBox: document.getElementById("sentence-focus-box"),
+      focusIndex: document.getElementById("focus-index"),
+      focusTime: document.getElementById("focus-time"),
+      focusCountPill: document.getElementById("focus-count-pill"),
+      focusText: document.getElementById("focus-text"),
+      peekBtn: document.getElementById("peek-btn"),
+      starBtn: document.getElementById("star-btn"),
+      masterBtn: document.getElementById("master-btn"),
+      prevBtn: document.getElementById("prev-btn"),
+      nextBtn: document.getElementById("next-btn"),
+
+      speedGroup: document.getElementById("speed-group"),
+      loopGroup: document.getElementById("loop-group"),
+      loopPauseSelect: document.getElementById("loop-pause-select"),
+      autoNextCb: document.getElementById("auto-next-cb"),
+      hideGroup: document.getElementById("hide-group"),
+      highlightCb: document.getElementById("highlight-cb"),
+
+      playOrigBtn: document.getElementById("play-orig-btn"),
+      stopAllBtn: document.getElementById("stop-all-btn"),
+      recordBtn: document.getElementById("record-btn"),
+      playUserBtn: document.getElementById("play-user-btn"),
+      compareBtn: document.getElementById("compare-btn"),
+      micMeterWrap: document.getElementById("mic-meter-wrap"),
+      micTimer: document.getElementById("mic-timer"),
+      micMeterBar: document.getElementById("mic-meter-bar"),
+      practiceStatus: document.getElementById("practice-status"),
+      noteInput: document.getElementById("sentence-note-input"),
+
+      libCount: document.getElementById("lib-count"),
+      libList: document.getElementById("library-list"),
+      exportJsonBtn: document.getElementById("export-json-btn"),
+      importJsonBtn: document.getElementById("import-json-btn"),
+      importJsonFile: document.getElementById("import-json-file"),
+
+      sentenceCount: document.getElementById("sentence-count"),
+      sentenceSearch: document.getElementById("sentence-search"),
+      filterTabs: document.getElementById("filter-tabs"),
+      sentenceList: document.getElementById("sentence-list"),
+    };
+
+    if (window.location.protocol === "file:") {
+      el.fileWarn.classList.add("show");
+    }
+
+    // --- Helpers ---
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function extractYouTubeId(raw) {
+      const input = String(raw || "").trim();
+      if (!input) return null;
+      if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+      const norm = /^https?:\/\//i.test(input) ? input : "https://" + input;
+      try {
+        const u = new URL(norm);
+        let host = u.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+        let vid = null;
+        if (host === "youtu.be") vid = u.pathname.replace(/^\/+/, "").split("/")[0];
+        else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+          vid = u.searchParams.get("v");
+          if (!vid) {
+            const parts = u.pathname.split("/").filter(Boolean);
+            if (parts.length >= 2 && ["embed", "shorts", "live", "v"].includes(parts[0])) vid = parts[1];
+          }
+        }
+        return vid && /^[A-Za-z0-9_-]{11}$/.test(vid) ? vid : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function showBanner(type, htmlContent) {
+      el.banner.className = `alert show alert-${type}`;
+      el.banner.innerHTML = htmlContent;
+    }
+
+    function hideBanner() {
+      el.banner.className = "alert";
+      el.banner.innerHTML = "";
+    }
+
+    function setPracticeStatus(htmlContent) {
+      el.practiceStatus.innerHTML = htmlContent;
+    }
+
+    function getActiveVideo() {
+      return state.library.find((v) => v.videoId === state.activeVideoId) || null;
+    }
+
+    function getActiveSentence() {
+      const v = getActiveVideo();
+      if (!v || state.activeSentenceIdx < 0 || state.activeSentenceIdx >= v.sentences.length) return null;
+      return v.sentences[state.activeSentenceIdx];
+    }
+
+    function getProgress(videoId) {
+      if (!state.progressMap[videoId]) {
+        state.progressMap[videoId] = {
+          lastSentenceIdx: 0,
+          masteredIds: [],
+          starredIds: [],
+          practiceCounts: {},
+          notes: {},
+        };
+      }
+      return state.progressMap[videoId];
+    }
+
+    function getRecKey(videoId, sentenceId) {
+      return `${videoId}:${sentenceId}`;
+    }
+
+    function ensureSentenceWords(sentence) {
+      if (Array.isArray(sentence.words) && sentence.words.length > 0) return sentence.words;
+      const tokens = (sentence.text || "").split(/\s+/).filter(Boolean);
+      if (!tokens.length) return [];
+      const start = Number(sentence.start) || 0;
+      const end = Math.max(start + 0.4, Number(sentence.end) || start + 1);
+      const dur = end - start;
+      const weights = tokens.map((t) => Math.max(2, t.replace(/[^A-Za-z0-9]/g, "").length + 1));
+      const totalW = weights.reduce((a, b) => a + b, 0) || 1;
+      let cur = start;
+      sentence.words = tokens.map((w, i) => {
+        const span = dur * (weights[i] / totalW);
+        const wEnd = i === tokens.length - 1 ? end : cur + span;
+        const obj = { w, s: Number(cur.toFixed(3)), e: Number(Math.max(wEnd, cur + 0.05).toFixed(3)) };
+        cur = wEnd;
+        return obj;
+      });
+      return sentence.words;
+    }
+
+    function shouldHideWord(sentenceId, wordIdx, hideLevel) {
+      if (hideLevel <= 0) return false;
+      if (hideLevel >= 100) return true;
+      const hash = ((sentenceId * 73 + wordIdx * 37 + 19) * 2654435761) >>> 0;
+      return (hash % 100) < hideLevel;
+    }
+
+    // --- LocalStorage persistence (tuong thich 100% voi library.json ban may tinh) ---
+    function persistStore() {
+      try {
+        const payload = {
+          version: 2,
+          videos: state.library,
+          progress: state.progressMap,
+          settings: state.settings,
+          stats: state.stats,
+        };
+        localStorage.setItem(STORE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn("Không lưu được vào trình duyệt:", e);
+      }
+    }
+
+    function loadStoreFromBrowser() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.videos)) state.library = parsed.videos;
+        if (parsed.progress && typeof parsed.progress === "object") state.progressMap = parsed.progress;
+        if (parsed.settings && typeof parsed.settings === "object") Object.assign(state.settings, parsed.settings);
+        if (parsed.stats && typeof parsed.stats === "object") state.stats = parsed.stats;
+      } catch (e) {
+        console.warn("Lỗi đọc dữ liệu đã lưu:", e);
+      }
+    }
+
+    // --- Client-side subtitle parser (SRT / VTT / JSON3 / YouTube Show Transcript) ---
+    function parseTimestampToSec(str) {
+      const clean = str.trim().replace(",", ".");
+      const parts = clean.split(":").map(Number);
+      if (parts.some((n) => Number.isNaN(n))) return null;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return null;
+    }
+
+    function parseClientSubtitleText(rawText) {
+      const text = (rawText || "").trim();
+      if (!text) return [];
+
+      // 1. JSON3
+      if (text.startsWith("{")) {
+        try {
+          const data = JSON.parse(text);
+          const events = data.events || [];
+          const cues = [];
+          for (const ev of events) {
+            if (ev.aAppend || !Array.isArray(ev.segs) || ev.tStartMs == null) continue;
+            const s = Number(ev.tStartMs) / 1000;
+            const e = (Number(ev.tStartMs) + Number(ev.dDurationMs || 2000)) / 1000;
+            const t = ev.segs.map((x) => x.utf8 || "").join("").replace(/\s+/g, " ").trim();
+            if (t) cues.push({ start: s, end: Math.max(e, s + 0.5), text: t });
+          }
+          return finalizeClientCues(cues);
+        } catch {}
+      }
+
+      // 2. SRT / VTT (chua dau "-->")
+      if (text.includes("-->")) {
+        const blocks = text.split(/\r?\n\r?\n/);
+        const cues = [];
+        const timeRe = /((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{3})\s*-->\s*((?:\d{1,2}:)?\d{1,2}:\d{2}[.,]\d{3})/;
+        for (const blk of blocks) {
+          const lines = blk.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const idx = lines.findIndex((l) => timeRe.test(l));
+          if (idx === -1) continue;
+          const m = lines[idx].match(timeRe);
+          const s = parseTimestampToSec(m[1]);
+          const e = parseTimestampToSec(m[2]);
+          const body = lines.slice(idx + 1).join(" ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+          if (s != null && e != null && body) {
+            cues.push({ start: s, end: Math.max(e, s + 0.5), text: body });
+          }
+        }
+        return finalizeClientCues(cues);
+      }
+
+      // 3. Copy-paste tu YouTube "Show transcript" (dang "0:13\nCau noi..." hoac "0:13 Cau noi...")
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const rawItems = [];
+      const tsOnlyRe = /^(\d{1,2}:\d{2}(?::\d{2})?)$/;
+      const tsInlineRe = /^(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/;
+
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        const mOnly = ln.match(tsOnlyRe);
+        if (mOnly) {
+          const t = parseTimestampToSec(mOnly[1]);
+          const nextLines = [];
+          while (i + 1 < lines.length && !tsOnlyRe.test(lines[i + 1]) && !tsInlineRe.test(lines[i + 1])) {
+            nextLines.push(lines[++i]);
+          }
+          const body = nextLines.join(" ").replace(/\s+/g, " ").trim();
+          if (t != null && body) rawItems.push({ start: t, text: body });
+          continue;
+        }
+        const mInline = ln.match(tsInlineRe);
+        if (mInline) {
+          const t = parseTimestampToSec(mInline[1]);
+          const body = mInline[2].replace(/\s+/g, " ").trim();
+          if (t != null && body) rawItems.push({ start: t, text: body });
+        }
+      }
+
+      const cues = rawItems.map((item, idx) => {
+        const nxt = rawItems[idx + 1];
+        const end = nxt ? Math.min(nxt.start, item.start + 8) : item.start + 3.5;
+        return { start: item.start, end: Math.max(end, item.start + 0.6), text: item.text };
+      });
+      return finalizeClientCues(cues);
+    }
+
+    function finalizeClientCues(cues) {
+      const merged = [];
+      let bufText = [];
+      let curS = null;
+      let curE = 0;
+
+      const flush = () => {
+        if (!bufText.length || curS === null) return;
+        const full = bufText.join(" ").replace(/\s+/g, " ").trim();
+        if (full) {
+          const sObj = {
+            id: merged.length + 1,
+            start: Number(curS.toFixed(2)),
+            end: Number(Math.max(curE, curS + 0.5).toFixed(2)),
+            text: full,
+          };
+          ensureSentenceWords(sObj);
+          merged.push(sObj);
+        }
+        bufText = [];
+        curS = null;
+        curE = 0;
+      };
+
+      for (const c of cues) {
+        if (curS !== null && (c.start - curE > 1.3 || bufText.join(" ").split(/\s+/).length >= 18 || c.end - curS >= 8)) {
+          flush();
+        }
+        if (curS === null) curS = c.start;
+        bufText.push(c.text);
+        curE = Math.max(curE, c.end);
+        if (/[.?!]["'”’)\]]*$/.test(c.text) || curE - curS >= 8.5) {
+          flush();
+        }
+      }
+      flush();
+      return merged;
+    }
+
+    // --- YouTube IFrame API ---
+    function loadYouTubeAPI() {
+      if (window.YT && window.YT.Player) {
+        initPlayer();
+        return;
+      }
+      const tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(tag);
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      initPlayer();
+    };
+
+    function disableYoutubeCaptions(player) {
+      try {
+        if (player && typeof player.unloadModule === "function") {
+          player.unloadModule("captions");
+          player.unloadModule("cc");
+        }
+      } catch (e) {}
+    }
+
+    function applyPlaybackRate() {
+      if (state.ytReady && state.player && typeof state.player.setPlaybackRate === "function") {
+        try {
+          state.player.setPlaybackRate(Number(state.settings.playbackRate) || 1);
+        } catch (e) {}
+      }
+    }
+
+    function initPlayer() {
+      state.player = new YT.Player("yt-player", {
+        width: "100%",
+        height: "100%",
+        videoId: state.pendingLoadVideoId || "",
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          rel: 0,
+          modestbranding: 1,
+          iv_load_policy: 3,
+          cc_load_policy: 0,
+          playsinline: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (ev) => {
+            state.ytReady = true;
+            disableYoutubeCaptions(ev.target);
+            applyPlaybackRate();
+            if (state.pendingLoadVideoId) {
+              ev.target.cueVideoById(state.pendingLoadVideoId);
+              state.pendingLoadVideoId = null;
+            }
+          },
+          onApiChange: (ev) => disableYoutubeCaptions(ev.target),
+          onStateChange: (ev) => {
+            if (ev.data === YT.PlayerState.PLAYING) {
+              disableYoutubeCaptions(ev.target);
+              applyPlaybackRate();
+            }
+          },
+          onError: (ev) => {
+            stopAllPlayback();
+            const code = ev.data;
+            let msg = `Trình phát YouTube báo lỗi (mã ${code}).`;
+            if (code === 101 || code === 150) {
+              msg = "Video này không cho phép phát nhúng ngoài YouTube (lỗi 101/150). Hãy chọn video khác.";
+            } else if (code === 153) {
+              msg = "Lỗi YouTube 153. Hãy đảm bảo bạn truy cập qua link https://...netlify.app (không mở file HTML trực tiếp).";
+            } else if (code === 100) {
+              msg = "Video không tồn tại hoặc đang ở chế độ riêng tư (lỗi 100).";
+            } else if (code === 2) {
+              msg = "ID video YouTube không hợp lệ (lỗi 2).";
+            }
+            el.videoErrorText.textContent = msg;
+            el.videoError.classList.add("show");
+            showBanner("error", `🚫 ${msg}`);
+          },
+        },
+      });
+    }
+
+    function loadVideoIntoPlayer(videoId) {
+      el.placeholder.style.display = "none";
+      el.videoError.classList.remove("show");
+      if (state.ytReady && state.player && typeof state.player.cueVideoById === "function") {
+        state.player.cueVideoById(videoId);
+        disableYoutubeCaptions(state.player);
+        applyPlaybackRate();
+      } else {
+        state.pendingLoadVideoId = videoId;
+      }
+    }
+
+    // --- Word Highlighting ---
+    function clearWordHighlights() {
+      state.currentWordIdx = -1;
+      el.focusText.querySelectorAll(".w-token").forEach((sp) => {
+        sp.classList.remove("w-active", "w-spoken");
+      });
+    }
+
+    function updateWordHighlightAt(nowSec) {
+      if (!state.settings.highlightWords) {
+        if (state.currentWordIdx !== -1) clearWordHighlights();
+        return;
+      }
+      const s = getActiveSentence();
+      if (!s) return;
+      const words = ensureSentenceWords(s);
+      if (!words.length) return;
+
+      let activeIdx = -1;
+      for (let i = 0; i < words.length; i++) {
+        if (nowSec >= words[i].s - 0.04 && nowSec <= words[i].e + 0.06) {
+          activeIdx = i;
+          break;
+        }
+        if (nowSec > words[i].e) activeIdx = i;
+      }
+
+      if (activeIdx === state.currentWordIdx) return;
+      state.currentWordIdx = activeIdx;
+
+      el.focusText.querySelectorAll(".w-token").forEach((sp, i) => {
+        sp.classList.toggle("w-active", i === activeIdx);
+        sp.classList.toggle("w-spoken", activeIdx >= 0 && i < activeIdx);
+      });
+    }
+
+    // --- Playback, Loop, Continuous & Compare ---
+    function stopAllPlayback() {
+      if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+      if (state.pauseTimeout) { clearTimeout(state.pauseTimeout); state.pauseTimeout = null; }
+      if (state.countdownTimer) { clearInterval(state.countdownTimer); state.countdownTimer = null; }
+      state.mode = "idle";
+
+      if (state.userAudioEl) {
+        try { state.userAudioEl.pause(); state.userAudioEl.currentTime = 0; } catch (e) {}
+        state.userAudioEl = null;
+      }
+      if (state.ytReady && state.player && typeof state.player.pauseVideo === "function") {
+        try { state.player.pauseVideo(); } catch (e) {}
+      }
+
+      clearWordHighlights();
+      updateActionButtons();
+    }
+
+    function incrementSentencePractice(videoId, sentenceId) {
+      const prog = getProgress(videoId);
+      const key = String(sentenceId);
+      prog.practiceCounts[key] = (prog.practiceCounts[key] || 0) + 1;
+      state.stats.totalPractices = (state.stats.totalPractices || 0) + 1;
+      state.stats.daily = state.stats.daily || {};
+      const tk = todayKey();
+      state.stats.daily[tk] = (state.stats.daily[tk] || 0) + 1;
+      persistStore();
+      renderFocusMeta();
+      renderDailyStats();
+    }
+
+    function playSinglePass(s, onPassFinished, statusText) {
+      if (!state.ytReady || !state.player) {
+        setPracticeStatus("Trình phát YouTube đang tải, thử lại sau 1 giây...");
+        return;
+      }
+      if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+      clearWordHighlights();
+
+      const startSec = Math.max(0, s.start - 0.05);
+      const endSec = s.end + 0.08;
+      const seekStartedAt = Date.now();
+      let seenInsideWindow = false;
+
+      setPracticeStatus(statusText);
+      applyPlaybackRate();
+      state.player.seekTo(startSec, true);
+      state.player.playVideo();
+      disableYoutubeCaptions(state.player);
+      updateActionButtons();
+
+      state.pollTimer = setInterval(() => {
+        if (!state.player || typeof state.player.getCurrentTime !== "function") return;
+        const pState = state.player.getPlayerState ? state.player.getPlayerState() : -1;
+        const nowSec = state.player.getCurrentTime();
+
+        if (nowSec < endSec - 0.1) seenInsideWindow = true;
+        if (pState === YT.PlayerState.PLAYING && (seenInsideWindow || Date.now() - seekStartedAt > 350)) {
+          updateWordHighlightAt(nowSec);
+        }
+
+        const elapsedMs = Date.now() - seekStartedAt;
+        if (pState === YT.PlayerState.PLAYING && (seenInsideWindow || elapsedMs > 450) && nowSec >= endSec) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          state.player.pauseVideo();
+          clearWordHighlights();
+          if (typeof onPassFinished === "function") onPassFinished();
+        } else if (pState === YT.PlayerState.ENDED) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          clearWordHighlights();
+          if (typeof onPassFinished === "function") onPassFinished();
+        }
+      }, 40);
+    }
+
+    function waitWithCountdown(seconds, labelPrefix, onDone) {
+      const ms = Math.max(0, Math.round(seconds * 1000));
+      if (ms <= 50) { onDone(); return; }
+      const endAt = Date.now() + ms;
+      const tick = () => {
+        const left = Math.max(0, (endAt - Date.now()) / 1000);
+        setPracticeStatus(`⏳ ${labelPrefix} (${left.toFixed(1)}s)`);
+      };
+      tick();
+      state.countdownTimer = setInterval(tick, 100);
+      state.pauseTimeout = setTimeout(() => {
+        clearInterval(state.countdownTimer);
+        state.countdownTimer = null;
+        state.pauseTimeout = null;
+        onDone();
+      }, ms);
+    }
+
+    function playCurrentSentence() {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      if (!v || !s) return;
+
+      stopAllPlayback();
+      if (state.isRecording) stopRecording();
+
+      state.mode = "sentence";
+      const loopMode = state.settings.loopMode;
+      const totalLoops = loopMode === "infinite" ? Infinity : loopMode === "off" ? 1 : Number(loopMode) || 1;
+      let currentRun = 0;
+      let countedPractice = false;
+
+      const runOnce = () => {
+        if (state.mode !== "sentence") return;
+        currentRun += 1;
+        const loopTag =
+          totalLoops === Infinity ? ` (Lặp #${currentRun})` : totalLoops > 1 ? ` (Lần ${currentRun}/${totalLoops})` : "";
+
+        playSinglePass(
+          s,
+          () => {
+            if (state.mode !== "sentence") return;
+            if (!countedPractice) {
+              countedPractice = true;
+              incrementSentencePractice(v.videoId, s.id);
+            }
+
+            if (currentRun < totalLoops) {
+              waitWithCountdown(Number(state.settings.loopPauseSec) || 0, `Lượt bạn nhại theo... chuẩn bị lặp lại${loopTag}`, runOnce);
+            } else if (state.settings.autoNext && state.activeSentenceIdx < v.sentences.length - 1) {
+              waitWithCountdown(Math.max(0.6, Number(state.settings.loopPauseSec) || 0.6), "Lượt bạn nhại theo... sắp chuyển câu tiếp theo", () => {
+                selectSentence(state.activeSentenceIdx + 1, true);
+              });
+            } else {
+              state.mode = "idle";
+              setPracticeStatus(`✅ Đã phát xong câu #${s.id}. Bấm <strong>R</strong> để ghi âm hoặc <strong>Space</strong> để nghe lại.`);
+              updateActionButtons();
+            }
+          },
+          `▶ Đang phát câu #${s.id}${loopTag} — tốc độ ${state.settings.playbackRate}x`
+        );
+      };
+      runOnce();
+    }
+
+    function toggleContinuousPlay() {
+      const v = getActiveVideo();
+      if (!v || !v.sentences.length) return;
+
+      if (state.mode === "continuous") {
+        stopAllPlayback();
+        setPracticeStatus("Đã dừng phát liên tục.");
+        return;
+      }
+
+      if (!state.ytReady || !state.player) return;
+      stopAllPlayback();
+      if (state.isRecording) stopRecording();
+
+      state.mode = "continuous";
+      const startSentence = getActiveSentence() || v.sentences[0];
+      applyPlaybackRate();
+      state.player.seekTo(Math.max(0, startSentence.start - 0.05), true);
+      state.player.playVideo();
+      disableYoutubeCaptions(state.player);
+      setPracticeStatus(`▶ Đang phát liên tục toàn bài (${state.settings.playbackRate}x)...`);
+      updateActionButtons();
+
+      state.pollTimer = setInterval(() => {
+        if (state.mode !== "continuous" || !state.player || typeof state.player.getCurrentTime !== "function") return;
+        const pState = state.player.getPlayerState ? state.player.getPlayerState() : -1;
+        if (pState === YT.PlayerState.ENDED) {
+          stopAllPlayback();
+          setPracticeStatus("✅ Đã phát hết video!");
+          return;
+        }
+        if (pState !== YT.PlayerState.PLAYING) return;
+
+        const nowSec = state.player.getCurrentTime();
+        const foundIdx = v.sentences.findIndex((item) => nowSec >= item.start - 0.06 && nowSec <= item.end + 0.08);
+        if (foundIdx !== -1 && foundIdx !== state.activeSentenceIdx) {
+          state.activeSentenceIdx = foundIdx;
+          getProgress(v.videoId).lastSentenceIdx = foundIdx;
+          persistStore();
+          renderFocusSentence();
+          highlightActiveListRow(foundIdx);
+        }
+        updateWordHighlightAt(nowSec);
+      }, 45);
+    }
+
+    function playUserRecording(isCompare) {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      if (!v || !s) return;
+      const rec = state.recordings[getRecKey(v.videoId, s.id)];
+      if (!rec) return;
+
+      if (!isCompare) stopAllPlayback();
+      if (state.isRecording) stopRecording();
+
+      const audio = new Audio(rec.url);
+      state.userAudioEl = audio;
+      state.mode = isCompare ? "compare" : "sentence";
+      updateActionButtons();
+
+      setPracticeStatus(isCompare ? "⚖️ <strong>Bước 2/2:</strong> Đang phát giọng của bạn..." : `🔊 Đang phát giọng của bạn (câu #${s.id})...`);
+
+      audio.onended = () => {
+        state.userAudioEl = null;
+        state.mode = "idle";
+        setPracticeStatus(isCompare ? "✅ Đã so sánh xong (Câu gốc → Giọng của bạn)." : "✅ Đã phát xong giọng của bạn.");
+        updateActionButtons();
+      };
+      audio.onerror = () => {
+        state.userAudioEl = null;
+        state.mode = "idle";
+        setPracticeStatus("⚠️ Không phát được bản ghi âm. Hãy thử ghi lại.");
+        updateActionButtons();
+      };
+      audio.play().catch(() => setPracticeStatus("⚠️ Trình duyệt chặn tự phát. Hãy bấm lại nút Nghe giọng tôi."));
+    }
+
+    function startCompare() {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      if (!v || !s) return;
+      const rec = state.recordings[getRecKey(v.videoId, s.id)];
+      if (!rec) {
+        setPracticeStatus("⚠️ Hãy ghi âm giọng của bạn cho câu này trước (phím R).");
+        return;
+      }
+
+      stopAllPlayback();
+      if (state.isRecording) stopRecording();
+      state.mode = "compare";
+
+      playSinglePass(
+        s,
+        () => {
+          if (state.mode !== "compare") return;
+          setPracticeStatus("⏳ Chuẩn bị phát giọng của bạn...");
+          state.pauseTimeout = setTimeout(() => {
+            state.pauseTimeout = null;
+            if (state.mode === "compare") playUserRecording(true);
+          }, 420);
+        },
+        `⚖️ <strong>Bước 1/2:</strong> Đang phát câu gốc (${state.settings.playbackRate}x)...`
+      );
+    }
+
+    // --- Recording + Live Mic Meter ---
+    function stopMicMeter() {
+      if (state.meterRaf) { cancelAnimationFrame(state.meterRaf); state.meterRaf = null; }
+      if (state.audioCtx) { try { state.audioCtx.close(); } catch (e) {} state.audioCtx = null; }
+      el.micMeterWrap.classList.remove("show");
+      el.micMeterBar.style.width = "4%";
+    }
+
+    function startMicMeter(stream) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        state.audioCtx = ctx;
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+        el.micMeterWrap.classList.add("show");
+
+        const loop = () => {
+          if (!state.isRecording) return;
+          analyser.getByteTimeDomainData(dataArr);
+          let sum = 0;
+          for (let i = 0; i < dataArr.length; i++) {
+            const v = (dataArr[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / dataArr.length);
+          el.micMeterBar.style.width = `${Math.min(100, Math.max(4, Math.round(rms * 340)))}%`;
+          state.meterRaf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch (e) {}
+    }
+
+    async function toggleRecording() {
+      if (state.isRecording) stopRecording();
+      else await startRecording();
+    }
+
+    async function startRecording() {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      if (!v || !s) return;
+      stopAllPlayback();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showBanner("error", "Trình duyệt không hỗ trợ ghi âm micro. Hãy dùng Chrome/Edge/Safari mới nhất trên HTTPS.");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.mediaStream = stream;
+        state.recChunks = [];
+        const mimeCandidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+        const mimeType = mimeCandidates.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+        state.mediaRecorder = recorder;
+        const targetVideoId = v.videoId;
+        const targetSentenceId = s.id;
+
+        recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) state.recChunks.push(ev.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(state.recChunks, { type: recorder.mimeType || "audio/webm" });
+          const key = getRecKey(targetVideoId, targetSentenceId);
+          if (state.recordings[key]) URL.revokeObjectURL(state.recordings[key].url);
+          state.recordings[key] = { url: URL.createObjectURL(blob), blob };
+
+          if (state.mediaStream) {
+            state.mediaStream.getTracks().forEach((t) => t.stop());
+            state.mediaStream = null;
+          }
+          state.isRecording = false;
+          stopMicMeter();
+          if (state.recTimerInterval) { clearInterval(state.recTimerInterval); state.recTimerInterval = null; }
+
+          incrementSentencePractice(targetVideoId, targetSentenceId);
+          setPracticeStatus(`✅ Đã ghi âm câu #${targetSentenceId}. Bấm <strong>C</strong> để so sánh (Gốc → Tôi)!`);
+          renderSentenceList();
+          updateActionButtons();
+        };
+
+        recorder.start();
+        state.isRecording = true;
+        state.recStartTime = Date.now();
+        startMicMeter(stream);
+        updateActionButtons();
+
+        const updateTimer = () => {
+          el.micTimer.textContent = formatTime(Math.floor((Date.now() - state.recStartTime) / 1000));
+          setPracticeStatus(`<span class="rec-dot"></span> <strong>Đang ghi âm...</strong> Đọc to câu trên rồi bấm <strong>R</strong> (hoặc Dừng ghi âm).`);
+        };
+        updateTimer();
+        state.recTimerInterval = setInterval(updateTimer, 250);
+      } catch (err) {
+        const name = err && err.name ? err.name : "";
+        if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+          showBanner("error", "🎙️ Bạn đã chặn quyền Micro. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ → Cho phép Micro.");
+        } else if (name === "NotFoundError") {
+          showBanner("error", "🎙️ Không tìm thấy thiết bị Micro.");
+        } else {
+          showBanner("error", `🎙️ Không mở được Micro: ${err.message || err}`);
+        }
+      }
+    }
+
+    function stopRecording() {
+      if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") state.mediaRecorder.stop();
+    }
+
+    // --- UI Rendering ---
+    function renderDailyStats() {
+      const todayCount = (state.stats.daily && state.stats.daily[todayKey()]) || 0;
+      el.dailyStatPill.textContent = `🔥 Hôm nay: ${todayCount} lượt`;
+    }
+
+    function syncSettingsUI() {
+      el.speedGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.speed) === Number(state.settings.playbackRate));
+      });
+      el.loopGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.loop === String(state.settings.loopMode));
+      });
+      el.loopPauseSelect.value = String(state.settings.loopPauseSec);
+      el.autoNextCb.checked = Boolean(state.settings.autoNext);
+      el.hideGroup.querySelectorAll(".seg-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.hide) === Number(state.settings.hideLevel));
+      });
+      el.highlightCb.checked = Boolean(state.settings.highlightWords);
+      el.peekBtn.style.display = Number(state.settings.hideLevel) > 0 && getActiveSentence() ? "inline-flex" : "none";
+    }
+
+    function renderVideoProgressBar() {
+      const v = getActiveVideo();
+      if (!v || !v.sentences.length) { el.videoProgressWrap.style.display = "none"; return; }
+      const prog = getProgress(v.videoId);
+      const total = v.sentences.length;
+      const done = prog.masteredIds.length;
+      const pct = Math.round((done / total) * 100);
+      el.videoProgressWrap.style.display = "flex";
+      el.videoProgressLabel.textContent = `Đã thuộc: ${done}/${total} câu (${pct}%) • ⭐ ${prog.starredIds.length} câu khó`;
+      el.videoProgressFill.style.width = `${pct}%`;
+    }
+
+    function updateActionButtons() {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      const hasSentence = Boolean(v && s);
+      const hasRec = hasSentence && Boolean(state.recordings[getRecKey(v.videoId, s.id)]);
+      const prog = v ? getProgress(v.videoId) : null;
+      const isMastered = hasSentence && prog.masteredIds.includes(s.id);
+      const isStarred = hasSentence && prog.starredIds.includes(s.id);
+
+      el.continuousBtn.disabled = !v || !v.sentences.length || state.isRecording;
+      el.continuousBtn.textContent = state.mode === "continuous" ? "⏹ Dừng nghe liên tục" : "▶ Nghe liên tục";
+      el.continuousBtn.className = "btn btn-xs " + (state.mode === "continuous" ? "btn-active-blue" : "btn-secondary");
+
+      el.prevBtn.disabled = !hasSentence || state.activeSentenceIdx <= 0;
+      el.nextBtn.disabled = !hasSentence || state.activeSentenceIdx >= v.sentences.length - 1;
+      el.playOrigBtn.disabled = !hasSentence || state.isRecording;
+      el.recordBtn.disabled = !hasSentence;
+      el.playUserBtn.disabled = !hasRec || state.isRecording;
+      el.compareBtn.disabled = !hasRec || state.isRecording;
+      el.stopAllBtn.disabled = state.mode === "idle";
+      el.noteInput.disabled = !hasSentence;
+
+      el.starBtn.disabled = !hasSentence;
+      el.starBtn.className = "btn btn-xs " + (isStarred ? "btn-active-amber" : "btn-ghost");
+      el.starBtn.textContent = isStarred ? "⭐ Đã đánh dấu khó" : "⭐ Câu khó";
+
+      el.masterBtn.disabled = !hasSentence;
+      el.masterBtn.className = "btn btn-xs " + (isMastered ? "btn-active-green" : "btn-ghost");
+      el.masterBtn.textContent = isMastered ? "✅ Đã thuộc" : "☐ Chưa thuộc";
+
+      el.recordBtn.textContent = state.isRecording ? "⏹ Dừng ghi âm" : "🎙️ Ghi âm giọng tôi";
+      el.peekBtn.style.display = hasSentence && Number(state.settings.hideLevel) > 0 ? "inline-flex" : "none";
+    }
+
+    function renderFocusMeta() {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      if (!v || !s) {
+        el.focusIndex.textContent = "Chưa chọn câu";
+        el.focusTime.textContent = "--:--";
+        el.focusCountPill.style.display = "none";
+        return;
+      }
+      const count = getProgress(v.videoId).practiceCounts[String(s.id)] || 0;
+      el.focusIndex.textContent = `Câu ${state.activeSentenceIdx + 1} / ${v.sentences.length}`;
+      el.focusTime.textContent = `${formatTime(s.start)} – ${formatTime(s.end)}`;
+      el.focusCountPill.style.display = "inline-block";
+      el.focusCountPill.textContent = `Đã luyện ${count} lần`;
+    }
+
+    function renderFocusSentence() {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      renderFocusMeta();
+      renderVideoProgressBar();
+
+      if (!v || !s) {
+        el.focusText.innerHTML = "";
+        el.focusText.textContent = "Chọn một câu ở danh sách bên phải để bắt đầu luyện Shadowing.";
+        el.focusText.style.color = "var(--muted)";
+        el.focusText.style.fontWeight = "400";
+        el.focusText.style.fontSize = "15px";
+        el.noteInput.value = "";
+        updateActionButtons();
+        return;
+      }
+
+      const words = ensureSentenceWords(s);
+      const hideLevel = Number(state.settings.hideLevel) || 0;
+      el.focusText.innerHTML = "";
+      el.focusText.style.color = "#0f172a";
+      el.focusText.style.fontWeight = "600";
+      el.focusText.style.fontSize = "22px";
+
+      words.forEach((item, wi) => {
+        const sp = document.createElement("span");
+        sp.className = "w-token";
+        sp.dataset.widx = String(wi);
+        sp.textContent = item.w;
+
+        if (shouldHideWord(s.id, wi, hideLevel)) {
+          sp.classList.add("w-hidden");
+          sp.title = "Di chuột hoặc bấm để hé xem từ này";
+        } else {
+          sp.title = "Bấm để tra từ điển Cambridge";
+        }
+
+        sp.addEventListener("click", () => {
+          if (sp.classList.contains("w-hidden") && !sp.classList.contains("w-peeking")) {
+            sp.classList.add("w-peeking");
+            return;
+          }
+          const cleanWord = item.w.replace(/^[^A-Za-z']+|[^A-Za-z']+$/g, "").toLowerCase();
+          if (cleanWord) {
+            window.open(`https://dictionary.cambridge.org/dictionary/english/${encodeURIComponent(cleanWord)}`, "_blank", "noopener");
+          }
+        });
+        el.focusText.appendChild(sp);
+      });
+
+      el.noteInput.value = getProgress(v.videoId).notes[String(s.id)] || "";
+      state.currentWordIdx = -1;
+      updateActionButtons();
+    }
+
+    function highlightActiveListRow(idx) {
+      el.sentenceList.querySelectorAll(".sentence-item").forEach((node) => {
+        const isMe = Number(node.dataset.idx) === idx;
+        node.classList.toggle("active", isMe);
+        if (isMe) node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+    }
+
+    function renderSentenceList() {
+      const v = getActiveVideo();
+      if (!v) {
+        el.sentenceCount.textContent = "0";
+        el.sentenceList.innerHTML = `<div class="empty-state">Phụ đề tiếng Anh đã tách thành từng câu sẽ hiện ở đây.</div>`;
+        return;
+      }
+
+      const prog = getProgress(v.videoId);
+      const q = state.searchQuery.trim().toLowerCase();
+      const maskList = Number(state.settings.hideLevel) >= 60;
+
+      const filtered = [];
+      v.sentences.forEach((s, idx) => {
+        const isMastered = prog.masteredIds.includes(s.id);
+        const isStarred = prog.starredIds.includes(s.id);
+        if (state.filterMode === "mastered" && !isMastered) return;
+        if (state.filterMode === "unmastered" && isMastered) return;
+        if (state.filterMode === "starred" && !isStarred) return;
+        if (q) {
+          const note = (prog.notes[String(s.id)] || "").toLowerCase();
+          if (!s.text.toLowerCase().includes(q) && !note.includes(q)) return;
+        }
+        filtered.push({ s, idx, isMastered, isStarred });
+      });
+
+      el.sentenceCount.textContent = `${filtered.length}/${v.sentences.length}`;
+      el.sentenceList.innerHTML = "";
+      if (!filtered.length) {
+        el.sentenceList.innerHTML = `<div class="empty-state">Không có câu nào khớp với bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      filtered.forEach(({ s, idx, isMastered, isStarred }) => {
+        const item = document.createElement("div");
+        item.className = "sentence-item" + (idx === state.activeSentenceIdx ? " active" : "") + (isMastered ? " mastered" : "");
+        item.dataset.idx = String(idx);
+
+        const hasRec = Boolean(state.recordings[getRecKey(v.videoId, s.id)]);
+        const count = prog.practiceCounts[String(s.id)] || 0;
+        const note = prog.notes[String(s.id)] || "";
+
+        item.innerHTML = `
+          <div class="sentence-num">#${s.id}</div>
+          <div class="sentence-content">
+            <div class="sentence-text ${maskList ? "list-masked" : ""}"></div>
+            ${note ? '<div class="sentence-note-preview"></div>' : ""}
+            <div class="sentence-time">
+              <span>${formatTime(s.start)} – ${formatTime(s.end)}</span>
+              ${count > 0 ? `<span class="pill pill-blue" style="padding: 1px 6px; font-size: 10.5px;">${count}×</span>` : ""}
+              ${hasRec ? '<span class="pill pill-green" style="padding: 1px 6px; font-size: 10.5px;">🎙️ Đã ghi</span>' : ""}
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="icon-btn ${isStarred ? "on" : ""}" data-act="star" title="Đánh dấu câu khó">⭐</button>
+            <button type="button" class="icon-btn ${isMastered ? "on" : ""}" data-act="master" title="Đánh dấu đã thuộc">${isMastered ? "✅" : "☑️"}</button>
+          </div>
+        `;
+        item.querySelector(".sentence-text").textContent = s.text;
+        if (note) item.querySelector(".sentence-note-preview").textContent = `📝 ${note}`;
+
+        item.addEventListener("click", (ev) => {
+          const btn = ev.target.closest(".icon-btn");
+          if (btn) {
+            ev.stopPropagation();
+            if (btn.dataset.act === "star") toggleStarred(s.id);
+            if (btn.dataset.act === "master") toggleMastered(s.id);
+            return;
+          }
+          selectSentence(idx, true);
+        });
+        el.sentenceList.appendChild(item);
+      });
+    }
+
+    function renderLibrary() {
+      el.libCount.textContent = String(state.library.length);
+      if (!state.library.length) {
+        el.libList.innerHTML = `<div class="empty-state" style="padding: 16px;">Thư viện đang trống. Dán link YouTube phía trên để thêm video đầu tiên!</div>`;
+        return;
+      }
+
+      el.libList.innerHTML = "";
+      state.library.forEach((v) => {
+        const prog = getProgress(v.videoId);
+        const total = (v.sentences || []).length || 1;
+        const pct = Math.round((prog.masteredIds.length / total) * 100);
+        const subLabel =
+          v.subtitleType === "manual" ? "Phụ đề chuẩn" : v.subtitleType === "imported" ? "Phụ đề nhập tay" : "Phụ đề tự động";
+
+        const row = document.createElement("div");
+        row.className = "lib-item" + (v.videoId === state.activeVideoId ? " active" : "");
+        row.innerHTML = `
+          <img class="lib-thumb" src="${v.thumbnail || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`}" alt="" />
+          <div class="lib-info">
+            <div class="lib-title"></div>
+            <div class="lib-sub">${v.sentences.length} câu • ${subLabel} • Thuộc ${pct}%</div>
+            <div class="lib-prog-mini"><div style="width: ${pct}%"></div></div>
+          </div>
+          <button class="lib-del" title="Xóa khỏi thư viện">✕</button>
+        `;
+        row.querySelector(".lib-title").textContent = v.title;
+
+        row.addEventListener("click", (ev) => {
+          if (ev.target.classList.contains("lib-del")) return;
+          selectVideo(v.videoId);
+        });
+        row.querySelector(".lib-del").addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          deleteVideo(v.videoId);
+        });
+        el.libList.appendChild(row);
+      });
+    }
+
+    // --- Video & Sentence Actions ---
+    function selectVideo(videoId) {
+      stopAllPlayback();
+      if (state.isRecording) stopRecording();
+
+      const v = state.library.find((item) => item.videoId === videoId);
+      if (!v) return;
+
+      state.activeVideoId = v.videoId;
+      const prog = getProgress(v.videoId);
+      const savedIdx = Number(prog.lastSentenceIdx) || 0;
+      state.activeSentenceIdx = v.sentences.length > 0 ? Math.min(Math.max(0, savedIdx), v.sentences.length - 1) : -1;
+
+      el.videoTitle.textContent = v.title;
+      el.subBadge.style.display = "inline-block";
+      el.subBadge.className = "pill " + (v.subtitleType === "manual" ? "pill-green" : "pill-blue");
+      el.subBadge.textContent =
+        v.subtitleType === "manual"
+          ? `Phụ đề chuẩn (${v.subtitleLang || "en"})`
+          : v.subtitleType === "imported"
+          ? "Phụ đề nhập thủ công"
+          : `Phụ đề tự động (${v.subtitleLang || "en"})`;
+
+      loadVideoIntoPlayer(v.videoId);
+      renderLibrary();
+      renderSentenceList();
+      renderFocusSentence();
+      if (state.activeSentenceIdx > 0) {
+        highlightActiveListRow(state.activeSentenceIdx);
+        setPracticeStatus(`Đã mở tiếp từ câu #${state.activeSentenceIdx + 1}. Bấm Space để nghe!`);
+      } else {
+        setPracticeStatus("Đã tải xong video. Bấm câu bất kỳ bên phải hoặc nhấn Space để bắt đầu.");
+      }
+    }
+
+    function deleteVideo(videoId) {
+      state.library = state.library.filter((v) => v.videoId !== videoId);
+      delete state.progressMap[videoId];
+      persistStore();
+
+      if (state.activeVideoId === videoId) {
+        stopAllPlayback();
+        if (state.library.length > 0) {
+          selectVideo(state.library[0].videoId);
+        } else {
+          state.activeVideoId = null;
+          state.activeSentenceIdx = -1;
+          el.placeholder.style.display = "flex";
+          el.videoError.classList.remove("show");
+          el.videoTitle.textContent = "Chưa chọn video";
+          el.subBadge.style.display = "none";
+          el.videoProgressWrap.style.display = "none";
+          renderLibrary();
+          renderSentenceList();
+          renderFocusSentence();
+        }
+      } else {
+        renderLibrary();
+      }
+    }
+
+    function selectSentence(idx, autoPlay) {
+      const v = getActiveVideo();
+      if (!v || idx < 0 || idx >= v.sentences.length) return;
+      stopAllPlayback();
+      if (state.isRecording) stopRecording();
+
+      state.activeSentenceIdx = idx;
+      getProgress(v.videoId).lastSentenceIdx = idx;
+      persistStore();
+
+      renderFocusSentence();
+      highlightActiveListRow(idx);
+      if (autoPlay) playCurrentSentence();
+    }
+
+    function toggleMastered(sentenceId) {
+      const v = getActiveVideo();
+      if (!v) return;
+      const prog = getProgress(v.videoId);
+      const pos = prog.masteredIds.indexOf(sentenceId);
+      if (pos >= 0) prog.masteredIds.splice(pos, 1);
+      else prog.masteredIds.push(sentenceId);
+      persistStore();
+      renderVideoProgressBar();
+      renderLibrary();
+      renderSentenceList();
+      updateActionButtons();
+    }
+
+    function toggleStarred(sentenceId) {
+      const v = getActiveVideo();
+      if (!v) return;
+      const prog = getProgress(v.videoId);
+      const pos = prog.starredIds.indexOf(sentenceId);
+      if (pos >= 0) prog.starredIds.splice(pos, 1);
+      else prog.starredIds.push(sentenceId);
+      persistStore();
+      renderVideoProgressBar();
+      renderSentenceList();
+      updateActionButtons();
+    }
+
+    // --- Add Video via Netlify Function (/api/fetch-video) ---
+    el.addForm.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const rawUrl = el.urlInput.value.trim();
+      if (!rawUrl) {
+        showBanner("error", "Hãy dán một link YouTube vào ô phía trên.");
+        return;
+      }
+
+      const vid = extractYouTubeId(rawUrl);
+      if (!vid) {
+        showBanner("error", "Link không hợp lệ. Hãy dán link YouTube (ví dụ: https://www.youtube.com/watch?v=... hoặc https://youtu.be/...).");
+        return;
+      }
+
+      const existing = state.library.find((v) => v.videoId === vid);
+      if (existing) {
+        showBanner("info", "ℹ️ Video này đã có trong thư viện — đã mở ngay cho bạn.");
+        el.urlInput.value = "";
+        selectVideo(existing.videoId);
+        return;
+      }
+
+      hideBanner();
+      el.addBtn.disabled = true;
+      el.addBtn.textContent = "Đang lấy phụ đề...";
+      showBanner("info", '<span class="spinner"></span> Đang lấy phụ đề tiếng Anh từ YouTube (không tải video)...');
+
+      try {
+        const resp = await fetch("/api/fetch-video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: rawUrl }),
+        });
+
+        const contentType = resp.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          showBanner(
+            "warn",
+            '⚠️ Trang này chưa bật Netlify Functions (ví dụ bạn vừa kéo thả qua Netlify Drop). Hãy bấm nút <strong>📄 Nhập phụ đề</strong> ở góc trên để dán phụ đề trực tiếp, hoặc deploy qua GitHub / Netlify CLI để tự động lấy phụ đề!'
+          );
+          return;
+        }
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          showBanner("error", `⚠️ ${data.error || "Không lấy được phụ đề cho video này."}`);
+          return;
+        }
+
+        const video = data.video;
+        state.library = [video, ...state.library.filter((v) => v.videoId !== video.videoId)];
+        getProgress(video.videoId);
+        persistStore();
+
+        el.urlInput.value = "";
+        showBanner("success", `✅ Đã thêm <strong>${video.title}</strong> (${video.sentences.length} câu tiếng Anh) vào thư viện!`);
+        selectVideo(video.videoId);
+      } catch (err) {
+        showBanner("error", '❌ Không gọi được API lấy phụ đề. Bạn vẫn có thể bấm <strong>📄 Nhập phụ đề</strong> để thêm bài thủ công!');
+      } finally {
+        el.addBtn.disabled = false;
+        el.addBtn.textContent = "+ Thêm video";
+      }
+    });
+
+    // --- Manual Subtitle Modal ---
+    function openManualModal() {
+      el.manualError.classList.remove("show");
+      if (el.urlInput.value.trim()) el.manualUrl.value = el.urlInput.value.trim();
+      el.manualModal.classList.add("show");
+    }
+
+    function closeManualModal() {
+      el.manualModal.classList.remove("show");
+    }
+
+    el.openManualBtn.addEventListener("click", openManualModal);
+    el.closeManualBtn.addEventListener("click", closeManualModal);
+    el.manualCancelBtn.addEventListener("click", closeManualModal);
+    el.manualModal.addEventListener("click", (ev) => { if (ev.target === el.manualModal) closeManualModal(); });
+
+    el.manualPickFileBtn.addEventListener("click", () => el.manualSubFile.click());
+    el.manualSubFile.addEventListener("change", async () => {
+      const f = el.manualSubFile.files && el.manualSubFile.files[0];
+      if (!f) return;
+      el.manualSubText.value = await f.text();
+      el.manualSubFile.value = "";
+    });
+
+    el.manualSubmitBtn.addEventListener("click", async () => {
+      el.manualError.classList.remove("show");
+      const vid = extractYouTubeId(el.manualUrl.value);
+      if (!vid) {
+        el.manualError.textContent = "Link YouTube không hợp lệ.";
+        el.manualError.classList.add("show");
+        return;
+      }
+      const sentences = parseClientSubtitleText(el.manualSubText.value);
+      if (!sentences.length) {
+        el.manualError.textContent = "Không đọc được phụ đề. Hãy dán nội dung từ YouTube Show Transcript (có mốc 0:13) hoặc file .srt / .vtt / .json3.";
+        el.manualError.classList.add("show");
+        return;
+      }
+
+      let title = el.manualTitle.value.trim();
+      if (!title) {
+        try {
+          const r = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${vid}`)}&format=json`);
+          if (r.ok) {
+            const meta = await r.json();
+            if (meta && meta.title) title = meta.title;
+          }
+        } catch {}
+      }
+
+      const video = {
+        videoId: vid,
+        url: `https://www.youtube.com/watch?v=${vid}`,
+        title: title || `YouTube Video (${vid})`,
+        thumbnail: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+        subtitleLang: "en",
+        subtitleType: "imported",
+        addedAt: Math.floor(Date.now() / 1000),
+        sentences,
+      };
+
+      state.library = [video, ...state.library.filter((v) => v.videoId !== vid)];
+      getProgress(vid);
+      persistStore();
+
+      el.manualUrl.value = "";
+      el.manualTitle.value = "";
+      el.manualSubText.value = "";
+      closeManualModal();
+      showBanner("success", `✅ Đã thêm <strong>${video.title}</strong> (${sentences.length} câu) từ phụ đề nhập tay!`);
+      selectVideo(vid);
+    });
+
+    // --- Export / Import Library JSON (dong bo giua ban PC & Netlify) ---
+    el.exportJsonBtn.addEventListener("click", () => {
+      const payload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        videos: state.library,
+        progress: state.progressMap,
+        settings: state.settings,
+        stats: state.stats,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `shadowing-library-${todayKey()}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showBanner("success", "✅ Đã tải xuống file sao lưu thư viện & tiến độ (.json)!");
+    });
+
+    el.importJsonBtn.addEventListener("click", () => el.importJsonFile.click());
+    el.importJsonFile.addEventListener("change", async () => {
+      const f = el.importJsonFile.files && el.importJsonFile.files[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        const incomingVideos = Array.isArray(parsed.videos) ? parsed.videos : Array.isArray(parsed) ? parsed : [];
+        if (!incomingVideos.length) {
+          showBanner("error", "⚠️ File JSON không chứa danh sách video hợp lệ.");
+          return;
+        }
+        let added = 0;
+        const existingIds = new Set(state.library.map((v) => v.videoId));
+        for (const v of incomingVideos) {
+          if (!v || !v.videoId || !Array.isArray(v.sentences)) continue;
+          v.sentences.forEach(ensureSentenceWords);
+          if (!existingIds.has(v.videoId)) {
+            state.library.push(v);
+            existingIds.add(v.videoId);
+            added++;
+          }
+        }
+        if (parsed.progress && typeof parsed.progress === "object") {
+          Object.assign(state.progressMap, parsed.progress);
+        }
+        persistStore();
+        renderLibrary();
+        if (!state.activeVideoId && state.library.length > 0) selectVideo(state.library[0].videoId);
+        else if (state.activeVideoId) selectVideo(state.activeVideoId);
+        showBanner("success", `✅ Đã nhập xong! Thêm mới ${added} video cùng tiến độ học vào thư viện.`);
+      } catch {
+        showBanner("error", "⚠️ Không đọc được file JSON này.");
+      } finally {
+        el.importJsonFile.value = "";
+      }
+    });
+
+    // --- Settings & Controls bindings ---
+    el.speedGroup.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".seg-btn");
+      if (!btn) return;
+      state.settings.playbackRate = Number(btn.dataset.speed);
+      syncSettingsUI();
+      applyPlaybackRate();
+      persistStore();
+    });
+
+    el.loopGroup.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".seg-btn");
+      if (!btn) return;
+      state.settings.loopMode = btn.dataset.loop;
+      syncSettingsUI();
+      persistStore();
+    });
+
+    el.loopPauseSelect.addEventListener("change", () => {
+      state.settings.loopPauseSec = Number(el.loopPauseSelect.value);
+      persistStore();
+    });
+
+    el.autoNextCb.addEventListener("change", () => {
+      state.settings.autoNext = el.autoNextCb.checked;
+      persistStore();
+    });
+
+    el.hideGroup.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".seg-btn");
+      if (!btn) return;
+      state.settings.hideLevel = Number(btn.dataset.hide);
+      syncSettingsUI();
+      renderFocusSentence();
+      renderSentenceList();
+      persistStore();
+    });
+
+    el.highlightCb.addEventListener("change", () => {
+      state.settings.highlightWords = el.highlightCb.checked;
+      if (!state.settings.highlightWords) clearWordHighlights();
+      persistStore();
+    });
+
+    const startPeek = () => el.focusBox.classList.add("peeking-all");
+    const endPeek = () => el.focusBox.classList.remove("peeking-all");
+    el.peekBtn.addEventListener("mousedown", startPeek);
+    el.peekBtn.addEventListener("mouseup", endPeek);
+    el.peekBtn.addEventListener("mouseleave", endPeek);
+    el.peekBtn.addEventListener("touchstart", (e) => { e.preventDefault(); startPeek(); });
+    el.peekBtn.addEventListener("touchend", endPeek);
+
+    el.playOrigBtn.addEventListener("click", playCurrentSentence);
+    el.continuousBtn.addEventListener("click", toggleContinuousPlay);
+    el.stopAllBtn.addEventListener("click", () => { stopAllPlayback(); setPracticeStatus("Đã dừng phát."); });
+    el.recordBtn.addEventListener("click", toggleRecording);
+    el.playUserBtn.addEventListener("click", () => playUserRecording(false));
+    el.compareBtn.addEventListener("click", startCompare);
+
+    el.starBtn.addEventListener("click", () => { const s = getActiveSentence(); if (s) toggleStarred(s.id); });
+    el.masterBtn.addEventListener("click", () => { const s = getActiveSentence(); if (s) toggleMastered(s.id); });
+    el.prevBtn.addEventListener("click", () => { if (state.activeSentenceIdx > 0) selectSentence(state.activeSentenceIdx - 1, true); });
+    el.nextBtn.addEventListener("click", () => {
+      const v = getActiveVideo();
+      if (v && state.activeSentenceIdx < v.sentences.length - 1) selectSentence(state.activeSentenceIdx + 1, true);
+    });
+
+    el.videoShield.addEventListener("click", () => {
+      if (state.mode !== "idle") { stopAllPlayback(); setPracticeStatus("Đã tạm dừng."); }
+      else if (getActiveSentence()) playCurrentSentence();
+    });
+
+    el.noteInput.addEventListener("input", () => {
+      const v = getActiveVideo();
+      const s = getActiveSentence();
+      if (!v || !s) return;
+      const prog = getProgress(v.videoId);
+      const val = el.noteInput.value.trim();
+      if (val) prog.notes[String(s.id)] = val;
+      else delete prog.notes[String(s.id)];
+      clearTimeout(state.noteSaveTimer);
+      state.noteSaveTimer = setTimeout(() => { persistStore(); renderSentenceList(); }, 350);
+    });
+
+    el.sentenceSearch.addEventListener("input", () => { state.searchQuery = el.sentenceSearch.value; renderSentenceList(); });
+    el.filterTabs.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button[data-filter]");
+      if (!btn) return;
+      state.filterMode = btn.dataset.filter;
+      el.filterTabs.querySelectorAll("button").forEach((b) => {
+        b.className = "btn btn-xs " + (b === btn ? "btn-active-blue" : "btn-secondary");
+      });
+      renderSentenceList();
+    });
+
+    el.helpBtn.addEventListener("click", () => el.helpModal.classList.add("show"));
+    el.closeHelpBtn.addEventListener("click", () => el.helpModal.classList.remove("show"));
+    el.helpModal.addEventListener("click", (ev) => { if (ev.target === el.helpModal) el.helpModal.classList.remove("show"); });
+
+    document.addEventListener("keydown", (ev) => {
+      const tag = (ev.target && ev.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+
+      const key = ev.key.toLowerCase();
+      if (key === "escape") {
+        el.helpModal.classList.remove("show");
+        closeManualModal();
+        stopAllPlayback();
+        return;
+      }
+      if (!getActiveSentence()) return;
+
+      if (ev.code === "Space") {
+        ev.preventDefault();
+        if (state.mode !== "idle") stopAllPlayback();
+        else playCurrentSentence();
+      } else if (key === "r") { ev.preventDefault(); toggleRecording(); }
+      else if (key === "c") { ev.preventDefault(); startCompare(); }
+      else if (key === "v") { ev.preventDefault(); playUserRecording(false); }
+      else if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        if (state.activeSentenceIdx > 0) selectSentence(state.activeSentenceIdx - 1, true);
+      } else if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        const v = getActiveVideo();
+        if (v && state.activeSentenceIdx < v.sentences.length - 1) selectSentence(state.activeSentenceIdx + 1, true);
+      } else if (key === "l") {
+        const order = ["off", "3", "5", "infinite"];
+        state.settings.loopMode = order[(order.indexOf(String(state.settings.loopMode)) + 1) % order.length];
+        syncSettingsUI(); persistStore();
+      } else if (key === "h") {
+        const order = [0, 30, 60, 100];
+        state.settings.hideLevel = order[(order.indexOf(Number(state.settings.hideLevel)) + 1) % order.length];
+        syncSettingsUI(); renderFocusSentence(); renderSentenceList(); persistStore();
+      } else if (key === "p") { startPeek(); }
+      else if (key === "m") { toggleMastered(getActiveSentence().id); }
+      else if (key === "s") { toggleStarred(getActiveSentence().id); }
+    });
+
+    document.addEventListener("keyup", (ev) => { if (ev.key.toLowerCase() === "p") endPeek(); });
+
+    // --- Boot ---
+    loadStoreFromBrowser();
+    syncSettingsUI();
+    renderDailyStats();
+    renderLibrary();
+    loadYouTubeAPI();
+    if (state.library.length > 0) {
+      selectVideo(state.library[0].videoId);
+    }
+  </script>
+</body>
+</html>
