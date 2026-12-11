@@ -135,14 +135,14 @@
 
     .container {
       max-width: 1380px;
-      margin: 16px auto 36px;
-      padding: 0 20px;
+      margin: 12px auto 32px;
+      padding: 0 18px;
     }
 
     .alert {
       padding: 11px 15px;
       border-radius: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       font-size: 13.5px;
       display: none;
       align-items: center;
@@ -158,13 +158,34 @@
 
     .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
-      gap: 18px;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 16px;
       align-items: start;
+    }
+
+    /* Ghim cung video + chu chay theo de KHONG BAO GIO bi che hay cuon khuat */
+    .sticky-player-card {
+      position: sticky;
+      top: 64px;
+      z-index: 20;
+    }
+
+    /* Cot danh sach cau cuon doc lap ben phai, khong day video troi di */
+    .right-panel-card {
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 80px);
+      display: flex;
+      flex-direction: column;
     }
 
     @media (max-width: 980px) {
       .workspace { grid-template-columns: 1fr; }
+      .sticky-player-card { top: 58px; }
+      .right-panel-card {
+        position: static;
+        height: auto;
+      }
     }
 
     .card {
@@ -175,10 +196,10 @@
       overflow: hidden;
     }
 
-    .card + .card { margin-top: 16px; }
+    .card + .card { margin-top: 14px; }
 
     .card-header {
-      padding: 12px 16px;
+      padding: 11px 15px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -187,15 +208,30 @@
       flex-wrap: wrap;
     }
 
-    .card-title { font-size: 14.5px; font-weight: 700; margin: 0; }
-    .card-body { padding: 14px 16px; }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0; }
+    .card-body { padding: 13px 15px; }
+
+    .video-stage-shell {
+      width: 100%;
+      background: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
 
     .video-stage {
       position: relative;
       width: 100%;
+      max-width: calc(min(38vh, 360px) * 16 / 9);
       aspect-ratio: 16 / 9;
       background: #0f172a;
       overflow: hidden;
+    }
+
+    @media (max-width: 980px) {
+      .video-stage {
+        max-width: calc(min(30vh, 260px) * 16 / 9);
+      }
     }
 
     #yt-player-wrap,
@@ -294,12 +330,18 @@
     .pill-green { background: var(--success-soft); color: #087f5b; }
     .pill-amber { background: var(--warn-soft); color: #b45309; }
 
+    .docked-subtitle-area {
+      padding: 12px 15px 13px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+    }
+
     .sentence-focus {
       background: #f8fafc;
       border: 1.5px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
-      margin-bottom: 12px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
     }
 
     .sentence-focus-meta {
@@ -310,15 +352,15 @@
       flex-wrap: wrap;
       font-size: 12px;
       color: var(--muted);
-      margin-bottom: 10px;
+      margin-bottom: 6px;
     }
 
     .sentence-focus-text {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 600;
       color: #0f172a;
-      line-height: 1.65;
-      min-height: 36px;
+      line-height: 1.55;
+      min-height: 32px;
       display: flex;
       flex-wrap: wrap;
       gap: 4px 6px;
@@ -588,12 +630,20 @@
     .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .sentence-list {
-      max-height: 820px;
+      flex: 1;
+      min-height: 260px;
       overflow-y: auto;
+      position: relative;
       padding: 10px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    @media (max-width: 980px) {
+      .sentence-list {
+        max-height: 58vh;
+      }
     }
 
     .sentence-item {
@@ -764,22 +814,25 @@
 
     <div class="workspace">
       <div>
-        <section class="card">
-          <div class="video-stage">
-            <div id="yt-player-wrap"><div id="yt-player"></div></div>
-            <div id="video-shield" class="video-shield" title="Bấm để phát hoặc dừng"></div>
+        <!-- Khung Video + Chu chay theo + Nut luyen chinh: LUON GHIM GOC TREN, KHONG BAO GIO BI CHE -->
+        <section class="card sticky-player-card">
+          <div class="video-stage-shell">
+            <div class="video-stage">
+              <div id="yt-player-wrap"><div id="yt-player"></div></div>
+              <div id="video-shield" class="video-shield" title="Bấm để phát hoặc dừng"></div>
 
-            <div id="video-placeholder" class="video-placeholder">
-              <div style="font-size: 38px; margin-bottom: 10px;">🎬</div>
-              <div style="font-size: 16px; font-weight: 700; margin-bottom: 6px;">Chưa có video nào được chọn</div>
-              <div style="font-size: 13px; color: #94a3b8; max-width: 400px;">
-                Dán link YouTube tiếng Anh rồi bấm <strong>+ Thêm video</strong>, hoặc bấm <strong>📄 Nhập phụ đề</strong> / <strong>📥 Nhập (.json)</strong> từ bản máy tính.
+              <div id="video-placeholder" class="video-placeholder">
+                <div style="font-size: 36px; margin-bottom: 8px;">🎬</div>
+                <div style="font-size: 15px; font-weight: 700; margin-bottom: 5px;">Chưa có video nào được chọn</div>
+                <div style="font-size: 12.5px; color: #94a3b8; max-width: 390px;">
+                  Dán link YouTube tiếng Anh rồi bấm <strong>+ Thêm video</strong>, hoặc bấm <strong>📄 Nhập phụ đề</strong> / <strong>📥 Nhập (.json)</strong>.
+                </div>
               </div>
-            </div>
 
-            <div id="video-error-overlay" class="video-error-overlay">
-              <div style="font-size: 34px; margin-bottom: 8px;">🚫</div>
-              <div id="video-error-text" style="font-size: 15px; font-weight: 600; max-width: 440px;"></div>
+              <div id="video-error-overlay" class="video-error-overlay">
+                <div style="font-size: 32px; margin-bottom: 6px;">🚫</div>
+                <div id="video-error-text" style="font-size: 14px; font-weight: 600; max-width: 440px;"></div>
+              </div>
             </div>
           </div>
 
@@ -787,6 +840,7 @@
             <div class="video-meta-top">
               <div id="active-video-title" class="video-title-text">Chưa chọn video</div>
               <span id="active-sub-badge" class="pill" style="display: none;"></span>
+              <button id="refresh-sub-btn" class="btn btn-ghost btn-xs" disabled title="Tải lại phụ đề mới nhất cho video này (giữ nguyên tiến độ đã học)">🔄 Tải lại phụ đề</button>
               <button id="continuous-btn" class="btn btn-secondary btn-xs" disabled>▶ Nghe liên tục</button>
             </div>
             <div id="video-progress-wrap" class="progress-wrap" style="display: none;">
@@ -794,20 +848,9 @@
               <div class="progress-track"><div id="video-progress-fill" class="progress-fill"></div></div>
             </div>
           </div>
-        </section>
 
-        <section class="card">
-          <div class="card-header">
-            <h2 class="card-title">Phòng luyện Shadowing</h2>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-              <button id="star-btn" class="btn btn-ghost btn-xs" disabled title="Câu khó (S)">⭐ Câu khó</button>
-              <button id="master-btn" class="btn btn-ghost btn-xs" disabled title="Đã thuộc (M)">✅ Đã thuộc</button>
-              <button id="prev-btn" class="btn btn-secondary btn-xs" disabled title="Câu trước (←)">← Trước</button>
-              <button id="next-btn" class="btn btn-secondary btn-xs" disabled title="Câu sau (→)">Sau →</button>
-            </div>
-          </div>
-
-          <div class="card-body">
+          <!-- Doan chu karaoke gan lien ben duoi video (khong che hinh video) -->
+          <div class="docked-subtitle-area">
             <div class="sentence-focus" id="sentence-focus-box">
               <div class="sentence-focus-meta">
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -815,8 +858,12 @@
                   <span id="focus-time">--:--</span>
                   <span id="focus-count-pill" class="pill pill-blue" style="display: none;">Đã luyện 0 lần</span>
                 </div>
-                <div>
-                  <button id="peek-btn" class="btn btn-ghost btn-xs" style="display: none;" title="Giữ chuột hoặc giữ phím P">👁️ Giữ để hé xem</button>
+                <div style="display: flex; gap: 5px; flex-wrap: wrap; align-items: center;">
+                  <button id="peek-btn" class="btn btn-ghost btn-xs" style="display: none;" title="Giữ chuột hoặc giữ phím P">👁️ Hé xem</button>
+                  <button id="star-btn" class="btn btn-ghost btn-xs" disabled title="Câu khó (S)">⭐ Khó</button>
+                  <button id="master-btn" class="btn btn-ghost btn-xs" disabled title="Đã thuộc (M)">✅ Thuộc</button>
+                  <button id="prev-btn" class="btn btn-secondary btn-xs" disabled title="Câu trước (←)">←</button>
+                  <button id="next-btn" class="btn btn-secondary btn-xs" disabled title="Câu sau (→)">→</button>
                 </div>
               </div>
               <div id="focus-text" class="sentence-focus-text" style="color: var(--muted); font-weight: 400; font-size: 15px;">
@@ -824,7 +871,34 @@
               </div>
             </div>
 
-            <div class="settings-grid">
+            <div class="controls-row">
+              <button id="play-orig-btn" class="btn btn-primary btn-sm" disabled title="Phím Space">▶ Nghe câu gốc</button>
+              <button id="stop-all-btn" class="btn btn-secondary btn-sm" disabled>⏹ Dừng</button>
+              <button id="record-btn" class="btn btn-danger btn-sm" disabled title="Phím R">🎙️ Ghi âm giọng tôi</button>
+              <button id="play-user-btn" class="btn btn-secondary btn-sm" disabled title="Phím V">🔊 Giọng tôi</button>
+              <button id="compare-btn" class="btn btn-success btn-sm" disabled title="Phím C">⚖️ So sánh</button>
+            </div>
+
+            <div id="mic-meter-wrap" class="mic-meter-wrap">
+              <span class="rec-dot"></span>
+              <span id="mic-timer" style="font-weight: 700; min-width: 44px;">00:00</span>
+              <div class="mic-meter-track"><div id="mic-meter-bar" class="mic-meter-bar"></div></div>
+              <span style="font-size: 11.5px;">Âm lượng micro</span>
+            </div>
+
+            <div id="practice-status" class="status-line">Sẵn sàng.</div>
+          </div>
+        </section>
+
+        <!-- Tuy chinh Shadowing & Ghi chu -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">⚙️ Tùy chỉnh Shadowing &amp; Ghi chú câu</h2>
+            <span style="font-size: 11.5px; color: var(--muted);">💡 Bấm vào từ bất kỳ ở trên để tra Cambridge</span>
+          </div>
+
+          <div class="card-body">
+            <div class="settings-grid" style="margin-bottom: 10px;">
               <div class="setting-row">
                 <span class="setting-label">⚡ Tốc độ:</span>
                 <div class="seg-group" id="speed-group">
@@ -872,31 +946,21 @@
                   ✨ Tô sáng từ đang nói
                 </label>
               </div>
+
+              <div class="setting-row">
+                <span class="setting-label">⏱️ Khớp chữ:</span>
+                <div class="seg-group">
+                  <button type="button" class="seg-btn" id="sync-minus-btn" title="Chữ chạy SỚM hơn giọng → bấm để lùi chữ lại">−0.2s</button>
+                  <button type="button" class="seg-btn active" id="sync-reset-btn" title="Bấm để đưa về 0.0s">0.0s</button>
+                  <button type="button" class="seg-btn" id="sync-plus-btn" title="Chữ chạy CHẬM hơn giọng → bấm để đẩy chữ lên">+0.2s</button>
+                </div>
+                <span style="font-size: 11.5px; color: var(--muted);">
+                  (Chữ chậm hơn giọng → bấm <strong>+0.2s</strong> • Chữ sớm hơn giọng → bấm <strong>−0.2s</strong>)
+                </span>
+              </div>
             </div>
 
-            <div class="controls-row">
-              <button id="play-orig-btn" class="btn btn-primary" disabled title="Phím Space">▶ Nghe câu gốc</button>
-              <button id="stop-all-btn" class="btn btn-secondary" disabled>⏹ Dừng</button>
-              <span style="flex: 1;"></span>
-              <span style="font-size: 12px; color: var(--muted);">💡 Bấm vào từ bất kỳ để tra từ điển Cambridge</span>
-            </div>
-
-            <div class="controls-row">
-              <button id="record-btn" class="btn btn-danger" disabled title="Phím R">🎙️ Ghi âm giọng tôi</button>
-              <button id="play-user-btn" class="btn btn-secondary" disabled title="Phím V">🔊 Nghe giọng tôi</button>
-              <button id="compare-btn" class="btn btn-success" disabled title="Phím C">⚖️ So sánh (Gốc → Tôi)</button>
-            </div>
-
-            <div id="mic-meter-wrap" class="mic-meter-wrap">
-              <span class="rec-dot"></span>
-              <span id="mic-timer" style="font-weight: 700; min-width: 44px;">00:00</span>
-              <div class="mic-meter-track"><div id="mic-meter-bar" class="mic-meter-bar"></div></div>
-              <span style="font-size: 11.5px;">Âm lượng micro</span>
-            </div>
-
-            <div id="practice-status" class="status-line">Sẵn sàng.</div>
-
-            <div class="note-box">
+            <div class="note-box" style="margin-top: 0;">
               <input
                 type="text"
                 id="sentence-note-input"
@@ -927,7 +991,7 @@
         </section>
       </div>
 
-      <section class="card">
+      <section class="card right-panel-card">
         <div class="card-header">
           <h2 class="card-title">Danh sách câu (<span id="sentence-count">0</span>)</h2>
           <span class="pill pill-blue">Bấm câu nào phát câu đó</span>
@@ -1068,6 +1132,8 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       pauseTimeout: null,
       countdownTimer: null,
       currentWordIdx: -1,
+      ytClockRaw: -1,
+      ytClockWall: 0,
       userAudioEl: null,
 
       recordings: {},
@@ -1111,6 +1177,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       videoShield: document.getElementById("video-shield"),
       videoTitle: document.getElementById("active-video-title"),
       subBadge: document.getElementById("active-sub-badge"),
+      refreshSubBtn: document.getElementById("refresh-sub-btn"),
       continuousBtn: document.getElementById("continuous-btn"),
       videoProgressWrap: document.getElementById("video-progress-wrap"),
       videoProgressLabel: document.getElementById("video-progress-label"),
@@ -1133,6 +1200,9 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       autoNextCb: document.getElementById("auto-next-cb"),
       hideGroup: document.getElementById("hide-group"),
       highlightCb: document.getElementById("highlight-cb"),
+      syncMinusBtn: document.getElementById("sync-minus-btn"),
+      syncResetBtn: document.getElementById("sync-reset-btn"),
+      syncPlusBtn: document.getElementById("sync-plus-btn"),
 
       playOrigBtn: document.getElementById("play-orig-btn"),
       stopAllBtn: document.getElementById("stop-all-btn"),
@@ -1238,9 +1308,19 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       return `${videoId}:${sentenceId}`;
     }
 
+    const INLINE_NOISE_RE =
+      /[\[\(]\s*(music|singing|applause|laughter|cheering|sighs?|groans?|silence|inaudible|foreign|instrumental|beat|song)\s*[\]\)]|[♪♫]+/gi;
+
+    function stripInlineNoise(str) {
+      return String(str || "").replace(INLINE_NOISE_RE, " ").replace(/\s+/g, " ").trim();
+    }
+
     function ensureSentenceWords(sentence) {
-      if (Array.isArray(sentence.words) && sentence.words.length > 0) return sentence.words;
-      const tokens = (sentence.text || "").split(/\s+/).filter(Boolean);
+      if (Array.isArray(sentence.words) && sentence.words.length > 0) {
+        return sentence.words.filter((item) => stripInlineNoise(item.w).length > 0);
+      }
+      const cleanText = stripInlineNoise(sentence.text || "");
+      const tokens = cleanText.split(/\s+/).filter(Boolean);
       if (!tokens.length) return [];
       const start = Number(sentence.start) || 0;
       const end = Math.max(start + 0.4, Number(sentence.end) || start + 1);
@@ -1519,6 +1599,37 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       }
     }
 
+    function getActiveSyncOffset() {
+      const v = getActiveVideo();
+      if (!v) return 0;
+      return Number(getProgress(v.videoId).syncOffset || 0);
+    }
+
+    function renderSyncOffsetUI() {
+      const off = getActiveSyncOffset();
+      const sign = off > 0 ? "+" : "";
+      el.syncResetBtn.textContent = `${sign}${off.toFixed(1)}s`;
+    }
+
+    function resetSmoothClock() {
+      state.ytClockRaw = -1;
+      state.ytClockWall = 0;
+    }
+
+    function getSmoothPlayerTime() {
+      if (!state.player || typeof state.player.getCurrentTime !== "function") return 0;
+      const raw = state.player.getCurrentTime();
+      const now = performance.now();
+      const rate = Number(state.settings.playbackRate) || 1;
+      if (state.ytClockRaw < 0 || Math.abs(raw - state.ytClockRaw) > 0.001) {
+        state.ytClockRaw = raw;
+        state.ytClockWall = now;
+        return raw;
+      }
+      const dt = Math.min(0.32, (now - state.ytClockWall) / 1000);
+      return state.ytClockRaw + dt * rate;
+    }
+
     // --- Word Highlighting ---
     function clearWordHighlights() {
       state.currentWordIdx = -1;
@@ -1537,13 +1648,16 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       const words = ensureSentenceWords(s);
       if (!words.length) return;
 
+      const effectiveSec = nowSec + getActiveSyncOffset();
       let activeIdx = -1;
-      for (let i = 0; i < words.length; i++) {
-        if (nowSec >= words[i].s - 0.04 && nowSec <= words[i].e + 0.06) {
-          activeIdx = i;
-          break;
+      if (effectiveSec >= words[0].s - 0.15 && effectiveSec <= words[words.length - 1].e + 0.35) {
+        for (let i = 0; i < words.length; i++) {
+          if (effectiveSec >= words[i].s - 0.04) {
+            activeIdx = i;
+          } else {
+            break;
+          }
         }
-        if (nowSec > words[i].e) activeIdx = i;
       }
 
       if (activeIdx === state.currentWordIdx) return;
@@ -1595,10 +1709,12 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
       clearWordHighlights();
 
-      const startSec = Math.max(0, s.start - 0.05);
-      const endSec = s.end + 0.08;
+      const offset = getActiveSyncOffset();
+      const startSec = Math.max(0, s.start - offset - 0.04);
+      const endSec = Math.max(startSec + 0.3, s.end - offset + 0.06);
       const seekStartedAt = Date.now();
       let seenInsideWindow = false;
+      resetSmoothClock();
 
       setPracticeStatus(statusText);
       applyPlaybackRate();
@@ -1610,10 +1726,10 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       state.pollTimer = setInterval(() => {
         if (!state.player || typeof state.player.getCurrentTime !== "function") return;
         const pState = state.player.getPlayerState ? state.player.getPlayerState() : -1;
-        const nowSec = state.player.getCurrentTime();
+        const nowSec = getSmoothPlayerTime();
 
         if (nowSec < endSec - 0.1) seenInsideWindow = true;
-        if (pState === YT.PlayerState.PLAYING && (seenInsideWindow || Date.now() - seekStartedAt > 350)) {
+        if (pState === YT.PlayerState.PLAYING && (seenInsideWindow || Date.now() - seekStartedAt > 300)) {
           updateWordHighlightAt(nowSec);
         }
 
@@ -1630,7 +1746,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
           clearWordHighlights();
           if (typeof onPassFinished === "function") onPassFinished();
         }
-      }, 40);
+      }, 30);
     }
 
     function waitWithCountdown(seconds, labelPrefix, onDone) {
@@ -1714,8 +1830,10 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
 
       state.mode = "continuous";
       const startSentence = getActiveSentence() || v.sentences[0];
+      const offset = getActiveSyncOffset();
+      resetSmoothClock();
       applyPlaybackRate();
-      state.player.seekTo(Math.max(0, startSentence.start - 0.05), true);
+      state.player.seekTo(Math.max(0, startSentence.start - offset - 0.04), true);
       state.player.playVideo();
       disableYoutubeCaptions(state.player);
       setPracticeStatus(`▶ Đang phát liên tục toàn bài (${state.settings.playbackRate}x)...`);
@@ -1731,8 +1849,9 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
         }
         if (pState !== YT.PlayerState.PLAYING) return;
 
-        const nowSec = state.player.getCurrentTime();
-        const foundIdx = v.sentences.findIndex((item) => nowSec >= item.start - 0.06 && nowSec <= item.end + 0.08);
+        const nowSec = getSmoothPlayerTime();
+        const effectiveSec = nowSec + getActiveSyncOffset();
+        const foundIdx = v.sentences.findIndex((item) => effectiveSec >= item.start - 0.06 && effectiveSec <= item.end + 0.06);
         if (foundIdx !== -1 && foundIdx !== state.activeSentenceIdx) {
           state.activeSentenceIdx = foundIdx;
           getProgress(v.videoId).lastSentenceIdx = foundIdx;
@@ -1741,7 +1860,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
           highlightActiveListRow(foundIdx);
         }
         updateWordHighlightAt(nowSec);
-      }, 45);
+      }, 30);
     }
 
     function playUserRecording(isCompare) {
@@ -1961,6 +2080,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       const isMastered = hasSentence && prog.masteredIds.includes(s.id);
       const isStarred = hasSentence && prog.starredIds.includes(s.id);
 
+      el.refreshSubBtn.disabled = !v || state.isRecording;
       el.continuousBtn.disabled = !v || !v.sentences.length || state.isRecording;
       el.continuousBtn.textContent = state.mode === "continuous" ? "⏹ Dừng nghe liên tục" : "▶ Nghe liên tục";
       el.continuousBtn.className = "btn btn-xs " + (state.mode === "continuous" ? "btn-active-blue" : "btn-secondary");
@@ -2024,7 +2144,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       el.focusText.innerHTML = "";
       el.focusText.style.color = "#0f172a";
       el.focusText.style.fontWeight = "600";
-      el.focusText.style.fontSize = "22px";
+      el.focusText.style.fontSize = "20px";
 
       words.forEach((item, wi) => {
         const sp = document.createElement("span");
@@ -2058,11 +2178,18 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
     }
 
     function highlightActiveListRow(idx) {
-      el.sentenceList.querySelectorAll(".sentence-item").forEach((node) => {
+      const list = el.sentenceList;
+      let activeNode = null;
+      list.querySelectorAll(".sentence-item").forEach((node) => {
         const isMe = Number(node.dataset.idx) === idx;
         node.classList.toggle("active", isMe);
-        if (isMe) node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        if (isMe) activeNode = node;
       });
+      if (activeNode) {
+        // Chi cuon ben trong khung danh sach cau de TUYET DOI khong keo lech khung video!
+        const targetTop = activeNode.offsetTop - list.clientHeight / 2 + activeNode.clientHeight / 2;
+        list.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+      }
     }
 
     function renderSentenceList() {
@@ -2123,7 +2250,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
             <button type="button" class="icon-btn ${isMastered ? "on" : ""}" data-act="master" title="Đánh dấu đã thuộc">${isMastered ? "✅" : "☑️"}</button>
           </div>
         `;
-        item.querySelector(".sentence-text").textContent = s.text;
+        item.querySelector(".sentence-text").textContent = stripInlineNoise(s.text) || s.text;
         if (note) item.querySelector(".sentence-note-preview").textContent = `📝 ${note}`;
 
         item.addEventListener("click", (ev) => {
@@ -2204,6 +2331,7 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
           : `Phụ đề tự động (${v.subtitleLang || "en"})`;
 
       loadVideoIntoPlayer(v.videoId);
+      renderSyncOffsetUI();
       renderLibrary();
       renderSentenceList();
       renderFocusSentence();
@@ -2535,6 +2663,52 @@ Hoặc dán nội dung file .srt / .vtt / .json3 vào đây."
       state.settings.highlightWords = el.highlightCb.checked;
       if (!state.settings.highlightWords) clearWordHighlights();
       persistStore();
+    });
+
+    function adjustSyncOffset(delta, resetZero = false) {
+      const v = getActiveVideo();
+      if (!v) return;
+      const prog = getProgress(v.videoId);
+      const next = resetZero ? 0 : Math.round(((Number(prog.syncOffset) || 0) + delta) * 10) / 10;
+      prog.syncOffset = Math.max(-5, Math.min(5, next));
+      persistStore();
+      renderSyncOffsetUI();
+      setPracticeStatus(`⏱️ Đã chỉnh khớp giờ cho video này: <strong>${prog.syncOffset > 0 ? "+" : ""}${prog.syncOffset.toFixed(1)}s</strong>.`);
+    }
+
+    el.syncMinusBtn.addEventListener("click", () => adjustSyncOffset(-0.2));
+    el.syncPlusBtn.addEventListener("click", () => adjustSyncOffset(0.2));
+    el.syncResetBtn.addEventListener("click", () => adjustSyncOffset(0, true));
+
+    el.refreshSubBtn.addEventListener("click", async () => {
+      const v = getActiveVideo();
+      if (!v) return;
+      stopAllPlayback();
+      el.refreshSubBtn.disabled = true;
+      el.refreshSubBtn.textContent = "Đang tải lại...";
+      showBanner("info", '<span class="spinner"></span> Đang tải lại phụ đề chuẩn khớp giờ cho video này...');
+      try {
+        const resp = await fetch("/api/fetch-video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: v.url || `https://www.youtube.com/watch?v=${v.videoId}` }),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.video) {
+          showBanner("error", `⚠️ ${data.error || "Không tải lại được phụ đề."}`);
+          return;
+        }
+        const idx = state.library.findIndex((item) => item.videoId === v.videoId);
+        if (idx !== -1) state.library[idx] = data.video;
+        persistStore();
+        selectVideo(v.videoId);
+        showBanner("success", `✅ Đã cập nhật phụ đề mới (${data.video.sentences.length} câu — đã cắt gọn và khớp giờ lại)!`);
+      } catch {
+        showBanner("error", "❌ Lỗi mạng khi tải lại phụ đề.");
+      } finally {
+        el.refreshSubBtn.textContent = "🔄 Tải lại phụ đề";
+        updateActionButtons();
+      }
     });
 
     const startPeek = () => el.focusBox.classList.add("peeking-all");

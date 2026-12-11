@@ -2,11 +2,10 @@
  * Netlify Function: /api/fetch-video
  * Lay thong tin video + phu de tieng Anh (khong tai video) bang Node.js thuan.
  *
- * Che do lay phu de:
- * 1. Neu co bien moi truong SUPADATA_API_KEY tren Netlify -> goi API chinh thuc Supadata
- *    (khong bi YouTube chan IP dam may AWS/Netlify, goi mien phi 100 luot/thang).
- * 2. Neu chua cau hinh SUPADATA_API_KEY -> thu lay truc tiep tu YouTube (hoat dong tot o local;
- *    tren cloud neu YouTube chan IP se bao ro de nguoi dung dan transcript hoac them SUPADATA_API_KEY).
+ * Da toi uu dong bo giong & chu:
+ * - Cat chong lan (clamp end <= next.start) voi phu de cuon cua YouTube.
+ * - Gioi han khoang im lang / nhac dao qua dai de chu khong bi gian cham.
+ * - Tach cau qua dai (> 16 tu hoac > 7.5s) theo dau phay / menh de de shadowing chuan nhip.
  */
 
 const ABBREVIATIONS = new Set([
@@ -15,7 +14,10 @@ const ABBREVIATIONS = new Set([
 ]);
 
 const NOISE_TAG_RE =
-  /^\s*[\[\(♪♫]*(music|applause|laughter|cheering|sighs?|groans?|silence|inaudible|foreign|♪+|♫+)[\]\)\s♪♫]*$/i;
+  /^\s*[\[\(♪♫]*(music|singing|applause|laughter|cheering|sighs?|groans?|silence|inaudible|foreign|♪+|♫+)[\]\)\s♪♫]*$/i;
+
+const INLINE_NOISE_RE =
+  /[\[\(]\s*(music|singing|applause|laughter|cheering|sighs?|groans?|silence|inaudible|foreign|instrumental|beat|song)\s*[\]\)]|[♪♫]+/gi;
 
 const BREAK_STARTERS = new Set([
   "and", "but", "so", "because", "when", "while", "which", "that", "however", "then",
@@ -82,6 +84,7 @@ function cleanCaptionText(raw) {
   let text = decodeHtmlEntities(raw || "");
   text = text.replace(/[\u200b\ufeff]/g, "");
   text = text.replace(/<[^>]+>/g, "");
+  text = text.replace(INLINE_NOISE_RE, " ");
   text = text.replace(/\s+/g, " ").trim();
   if (!text || NOISE_TAG_RE.test(text)) return "";
   return text;
@@ -99,16 +102,33 @@ function endsWithSentencePunct(text) {
   return true;
 }
 
+function speechWeight(text) {
+  const tokens = String(text || "").split(/\s+/).filter(Boolean);
+  let sum = 0;
+  for (const tok of tokens) {
+    const alphaLen = tok.replace(/[^A-Za-z0-9]/g, "").length;
+    let w = Math.max(2.0, alphaLen + 1.4);
+    if (/[,;:]$|--$|—$/.test(tok)) w += 2.2;
+    else if (/[.?!]$/.test(tok)) w += 2.8;
+    sum += w;
+  }
+  return sum || 1;
+}
+
 function estimateWordTimings(text, start, end) {
   const tokens = String(text || "").split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
 
-  const duration = Math.max(0.25, end - start);
+  // Gioi han do dai noi tu nhien de tranh gian chu qua cham khi cue co doan nhac / im lang dai
+  const maxNaturalDur = Math.max(2.8, tokens.length * 0.68 + 1.2);
+  const effectiveEnd = end - start > maxNaturalDur + 2.0 ? start + maxNaturalDur : end;
+  const duration = Math.max(0.25, effectiveEnd - start);
+
   const weights = tokens.map((tok) => {
     const alphaLen = tok.replace(/[^A-Za-z0-9]/g, "").length;
-    let w = Math.max(2.0, alphaLen + 1.2);
-    if (/[,;:]$|--$/.test(tok)) w += 1.6;
-    else if (/[.?!]$/.test(tok)) w += 2.0;
+    let w = Math.max(2.0, alphaLen + 1.4);
+    if (/[,;:]$|--$|—$/.test(tok)) w += 2.2;
+    else if (/[.?!]$/.test(tok)) w += 2.8;
     return w;
   });
 
@@ -116,7 +136,7 @@ function estimateWordTimings(text, start, end) {
   let cur = start;
   return tokens.map((tok, i) => {
     const span = duration * (weights[i] / totalW);
-    const wEnd = i === tokens.length - 1 ? end : cur + span;
+    const wEnd = i === tokens.length - 1 ? effectiveEnd : cur + span;
     const item = {
       w: tok,
       s: Number(cur.toFixed(3)),
@@ -127,30 +147,71 @@ function estimateWordTimings(text, start, end) {
   });
 }
 
+function splitLongTextIntoClauses(text, maxWords = 15) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return [text];
+
+  // Uu tien tach theo dau ngat menh de: ", ", "; ", ": ", " -- ", " — "
+  const pieces = [];
+  let buf = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    buf.push(w);
+    const isClauseEnd = /[,;:]$/.test(w) || w === "--" || w === "—";
+    const nextIsConj = i + 1 < words.length && BREAK_STARTERS.has(words[i + 1].toLowerCase());
+    const remaining = words.length - (i + 1);
+
+    if (
+      (isClauseEnd && buf.length >= 6 && remaining >= 4) ||
+      (nextIsConj && buf.length >= 9 && remaining >= 4) ||
+      (buf.length >= maxWords + 3 && remaining >= 3)
+    ) {
+      pieces.push(buf.join(" "));
+      buf = [];
+    }
+  }
+  if (buf.length) pieces.push(buf.join(" "));
+  return pieces;
+}
+
 function splitCueIntoSentences(text, start, end) {
-  const parts = [];
+  // Buoc 1: Tach tai dau ket thuc cau (. ? !)
+  const sentParts = [];
   let lastIdx = 0;
   const re = /([.?!]["'”’)\]]*)\s+(?=[A-Z0-9"'“‘(])/g;
   let m;
   while ((m = re.exec(text)) !== null) {
     const candidate = text.slice(lastIdx, m.index + m[1].length).trim();
     if (candidate && endsWithSentencePunct(candidate)) {
-      parts.push(candidate);
+      sentParts.push(candidate);
       lastIdx = m.index + m[0].length;
     }
   }
   const tail = text.slice(lastIdx).trim();
-  if (tail) parts.push(tail);
+  if (tail) sentParts.push(tail);
+
+  // Buoc 2: Neu van con doan qua dai (> 16 tu hoac > 7.5s), tach tiep theo menh de de khop giong & de shadowing
+  const rawParts = sentParts.length ? sentParts : [text];
+  const parts = [];
+  for (const p of rawParts) {
+    const wc = p.split(/\s+/).filter(Boolean).length;
+    if (wc > 16 || (rawParts.length === 1 && end - start > 7.5 && wc >= 10)) {
+      parts.push(...splitLongTextIntoClauses(p, 14));
+    } else {
+      parts.push(p);
+    }
+  }
 
   if (parts.length <= 1) {
     return [{ text, start, end, words: estimateWordTimings(text, start, end) }];
   }
 
-  const totalChars = parts.reduce((a, p) => a + p.length, 0) || 1;
+  const weights = parts.map(speechWeight);
+  const totalW = weights.reduce((a, b) => a + b, 0) || 1;
   const duration = Math.max(0.4, end - start);
   let cur = start;
   return parts.map((p, idx) => {
-    const share = duration * (p.length / totalChars);
+    const share = duration * (weights[idx] / totalW);
     const segEnd = idx === parts.length - 1 ? end : cur + share;
     const obj = {
       text: p,
@@ -161,6 +222,38 @@ function splitCueIntoSentences(text, start, end) {
     cur = segEnd;
     return obj;
   });
+}
+
+/**
+ * Chuan hoa danh sach cue tho:
+ * 1. Cat chong lan (cue[i].end <= cue[i+1].start) de phu de cuon YouTube khong keo le sang cau sau.
+ * 2. Gioi han khoang im lang / nhac dao qua dai (vd: 1 cau 8 tu bi YouTube keo dai 48 giay).
+ */
+function normalizeRawCues(cues) {
+  if (!cues.length) return [];
+  const sorted = [...cues].sort((a, b) => a.start - b.start);
+  const normalized = [];
+
+  for (let i = 0; i < sorted.length; i++) {
+    const cur = { ...sorted[i] };
+    const nxt = sorted[i + 1];
+
+    // Cat phan chong lan voi cau tiep theo
+    if (nxt && cur.end > nxt.start) {
+      cur.end = Math.max(cur.start + 0.25, nxt.start - 0.02);
+    }
+
+    // Cat duoi im lang / nhac dao bat thuong
+    const wordCount = cur.text.split(/\s+/).filter(Boolean).length;
+    const maxSpeechDur = Math.max(3.5, wordCount * 0.72 + 1.8);
+    if (cur.end - cur.start > maxSpeechDur + 2.5) {
+      cur.end = cur.start + maxSpeechDur;
+    }
+
+    if (cur.end <= cur.start) cur.end = cur.start + 0.4;
+    normalized.push(cur);
+  }
+  return normalized;
 }
 
 function mergeCuesIntoSentences(cues) {
@@ -175,7 +268,7 @@ function mergeCuesIntoSentences(cues) {
     const fullText = curTexts.join(" ").replace(/\s+/g, " ").trim();
     if (fullText) {
       const startR = Number(curStart.toFixed(2));
-      const endR = Number(Math.max(curEnd, startR + 0.5).toFixed(2));
+      const endR = Number(Math.max(curEnd, startR + 0.45).toFixed(2));
       merged.push({
         id: merged.length + 1,
         start: startR,
@@ -196,7 +289,7 @@ function mergeCuesIntoSentences(cues) {
 
     if (curStart !== null) {
       const gap = s - curEnd;
-      if (gap > 1.3 || curWords.length >= 18 || e - curStart >= 8.0) {
+      if (gap > 1.1 || curWords.length + wList.length > 18 || e - curStart >= 7.5) {
         flush();
       }
     }
@@ -206,7 +299,7 @@ function mergeCuesIntoSentences(cues) {
     curWords.push(...wList);
     curEnd = Math.max(curEnd, e);
 
-    if (endsWithSentencePunct(text) || curWords.length >= 20 || curEnd - curStart >= 8.5) {
+    if (endsWithSentencePunct(text) || curWords.length >= 16 || curEnd - curStart >= 7.5) {
       flush();
     }
   }
@@ -216,17 +309,23 @@ function mergeCuesIntoSentences(cues) {
 
 export function parseSupadataContent(content) {
   if (!Array.isArray(content)) return [];
-  const rawCues = [];
+  const baseCues = [];
   for (const item of content) {
     const text = cleanCaptionText(item?.text || "");
     if (!text) continue;
     const startMs = Number(item.offset ?? 0);
     const durMs = Number(item.duration ?? 2000);
     const startS = startMs / 1000;
-    const endS = Math.max((startMs + durMs) / 1000, startS + 0.4);
-    rawCues.push(...splitCueIntoSentences(text, startS, endS));
+    const endS = Math.max((startMs + durMs) / 1000, startS + 0.35);
+    baseCues.push({ start: startS, end: endS, text });
   }
-  return mergeCuesIntoSentences(rawCues);
+
+  const cleanCues = normalizeRawCues(baseCues);
+  const splitCues = [];
+  for (const c of cleanCues) {
+    splitCues.push(...splitCueIntoSentences(c.text, c.start, c.end));
+  }
+  return mergeCuesIntoSentences(splitCues);
 }
 
 function parseJson3Auto(events) {
@@ -250,10 +349,10 @@ function parseJson3Auto(events) {
   for (let i = 0; i < words.length; i++) {
     if (i + 1 < words.length) {
       const nxt = words[i + 1].start;
-      words[i].end = Math.min(nxt, words[i].start + 0.9);
-      if (words[i].end <= words[i].start) words[i].end = words[i].start + 0.15;
+      words[i].end = Math.min(nxt, words[i].start + 0.85);
+      if (words[i].end <= words[i].start) words[i].end = words[i].start + 0.14;
     } else {
-      words[i].end = words[i].start + 0.6;
+      words[i].end = words[i].start + 0.55;
     }
   }
 
@@ -268,11 +367,11 @@ function parseJson3Auto(events) {
 
       let shouldBreak = false;
       if (endsWithSentencePunct(prev.w)) shouldBreak = true;
-      else if (gap >= 1.15) shouldBreak = true;
-      else if (gap >= 0.72 && buf.length >= 4) shouldBreak = true;
-      else if ((buf.length >= 15 || dur >= 6.5) && (gap >= 0.35 || BREAK_STARTERS.has(item.w.toLowerCase()))) {
+      else if (gap >= 1.1) shouldBreak = true;
+      else if (gap >= 0.7 && buf.length >= 4) shouldBreak = true;
+      else if ((buf.length >= 13 || dur >= 6.0) && (gap >= 0.35 || BREAK_STARTERS.has(item.w.toLowerCase()))) {
         shouldBreak = true;
-      } else if (buf.length >= 20 || dur >= 8.5) {
+      } else if (buf.length >= 17 || dur >= 7.5) {
         shouldBreak = true;
       }
 
@@ -301,7 +400,7 @@ function parseJson3Auto(events) {
     const text = wordItems.map((x) => x.w).join(" ").trim();
     if (!text) return;
     const startS = Number(ch[0].start.toFixed(2));
-    const endS = Number(Math.max(ch[ch.length - 1].end, startS + 0.5).toFixed(2));
+    const endS = Number(Math.max(ch[ch.length - 1].end, startS + 0.45).toFixed(2));
     sentences.push({
       id: sentences.length + 1,
       start: startS,
@@ -315,7 +414,7 @@ function parseJson3Auto(events) {
 }
 
 function parseJson3Manual(events) {
-  const rawCues = [];
+  const baseCues = [];
   for (const ev of events) {
     if (!Array.isArray(ev.segs) || ev.tStartMs == null) continue;
     const tStart = Number(ev.tStartMs);
@@ -323,35 +422,41 @@ function parseJson3Manual(events) {
     const rawText = ev.segs.map((s) => s.utf8 || "").join("");
     const text = cleanCaptionText(rawText);
     if (!text) continue;
-    const startS = tStart / 1000;
-    const endS = (tStart + dDur) / 1000;
-    rawCues.push(...splitCueIntoSentences(text, startS, endS));
+    baseCues.push({ start: tStart / 1000, end: (tStart + dDur) / 1000, text });
   }
-  return mergeCuesIntoSentences(rawCues);
+  const cleanCues = normalizeRawCues(baseCues);
+  const splitCues = [];
+  for (const c of cleanCues) {
+    splitCues.push(...splitCueIntoSentences(c.text, c.start, c.end));
+  }
+  return mergeCuesIntoSentences(splitCues);
 }
 
 function parseXmlCaptions(xmlText) {
-  const rawCues = [];
+  const baseCues = [];
   const pRe = /<p\b[^>]*t="(\d+)"[^>]*d="(\d+)"[^>]*>([\s\S]*?)<\/p>/g;
   let m;
   while ((m = pRe.exec(xmlText)) !== null) {
     const startS = Number(m[1]) / 1000;
     const endS = (Number(m[1]) + Number(m[2])) / 1000;
     const text = cleanCaptionText(m[3]);
-    if (!text) continue;
-    rawCues.push(...splitCueIntoSentences(text, startS, endS));
+    if (text) baseCues.push({ start: startS, end: endS, text });
   }
-  if (rawCues.length) return mergeCuesIntoSentences(rawCues);
-
-  const tRe = /<text\b[^>]*start="([\d.]+)"(?:[^>]*dur="([\d.]+)")?[^>]*>([\s\S]*?)<\/text>/g;
-  while ((m = tRe.exec(xmlText)) !== null) {
-    const startS = Number(m[1]);
-    const durS = Number(m[2] || 2.0);
-    const text = cleanCaptionText(m[3]);
-    if (!text) continue;
-    rawCues.push(...splitCueIntoSentences(text, startS, startS + durS));
+  if (!baseCues.length) {
+    const tRe = /<text\b[^>]*start="([\d.]+)"(?:[^>]*dur="([\d.]+)")?[^>]*>([\s\S]*?)<\/text>/g;
+    while ((m = tRe.exec(xmlText)) !== null) {
+      const startS = Number(m[1]);
+      const durS = Number(m[2] || 2.0);
+      const text = cleanCaptionText(m[3]);
+      if (text) baseCues.push({ start: startS, end: startS + durS, text });
+    }
   }
-  return mergeCuesIntoSentences(rawCues);
+  const cleanCues = normalizeRawCues(baseCues);
+  const splitCues = [];
+  for (const c of cleanCues) {
+    splitCues.push(...splitCueIntoSentences(c.text, c.start, c.end));
+  }
+  return mergeCuesIntoSentences(splitCues);
 }
 
 function pickEnglishTrack(tracks) {
@@ -571,13 +676,15 @@ export async function fetchVideoSubtitles(rawUrl, options = {}) {
     };
   }
 
-  // Uu tien Supadata API neu da cau hinh bien moi truong SUPADATA_API_KEY tren Netlify
-  const supadataKey = (options.supadataApiKey ?? process.env.SUPADATA_API_KEY ?? "").trim();
+  const envKey =
+    (typeof globalThis.Netlify?.env?.get === "function" ? globalThis.Netlify.env.get("SUPADATA_API_KEY") : "") ||
+    process.env.SUPADATA_API_KEY ||
+    "";
+  const supadataKey = String(options.supadataApiKey ?? envKey).trim();
   if (supadataKey) {
     return fetchViaSupadata(videoId, supadataKey, oembed.meta);
   }
 
-  // Fallback lay truc tiep tu YouTube (chay tot o may ca nhan, co the bi chan IP tren cloud)
   const playerData = await fetchPlayerDataDirect(videoId);
   if (playerData?.playabilityStatus?.playableInEmbed === false) {
     return {
